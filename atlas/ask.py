@@ -7,9 +7,12 @@
     python -m atlas.ask bug N                every place tied to a bug
     python -m atlas.ask dot NAME             control-flow graph for Graphviz
     python -m atlas.ask suspects             suspected defects
+
+Set ATLAS_DB=portuale.db to ask the same about Portuale.
 """
 import collections
 import json
+import os
 import sqlite3
 import sys
 
@@ -17,11 +20,12 @@ from .build import DB
 
 
 def main():
-    db = sqlite3.connect(DB)
+    db = sqlite3.connect(os.environ.get("ATLAS_DB", DB))
     q = lambda s, *a: db.execute(s, a).fetchall()  # noqa: E731
 
     def find(name):
         r = q("select id from func where id=?", name) or q("select id from func where qual=?", name) or \
+            q("select id from func where id like ? order by id", f"%{name}") or \
             q("select id from func where id like ? order by id", f"%{name}%")
         if len(r) != 1:
             print(f"{len(r)} functions match {name!r}", *[x[0] for x in r[:30]], sep="\n  ")

@@ -29,6 +29,19 @@ git clone --bare https://github.com/gentoo/portage.git .cache/portage.git
 The pages are static. Serve them from the site root: they load `/assets/css/style.css` from the site around them
 and expect to live in `atlas/`, so export to `SITE/atlas`. Suspected defects are not exported.
 
+## Portuale
+
+```
+.venv/bin/python -m atlas.portuale [REPO] [REVISION]     # portuale.db, from ../portuale
+ATLAS_DB=portuale.db .venv/bin/python -m atlas.ask func NAME
+.venv/bin/python -m atlas.compare                        # Portage functions and their Portuale counterparts
+.venv/bin/python -m atlas.check_portuale                 # fork counts against a second walk
+```
+
+Portuale's reasons are not generated: they are its own `LLM/code-notes` sections (table `note`). The pairs with Portage
+come from its `// Portage:` comments and notes (table `portage_ref`), so a missing pair can also be a missing comment.
+Calls are matched by name. Forks written inside macro bodies are not seen, and Rust forks have no EAPI outcomes.
+
 ## What it means
 
 - A *fork* is one row of `branch`. Kinds `if elif while until for try match case switch and or assert` have a node in the
