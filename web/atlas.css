@@ -1,0 +1,32 @@
+.atlas-head{display:flex;gap:1rem;align-items:center;padding:.5rem 1rem;border-bottom:1px solid var(--border)}
+.atlas-head label{margin-left:auto}
+.atlas{display:grid;grid-template-columns:19rem minmax(0,1fr);height:calc(100vh - 3rem)}
+.atlas aside,.atlas main{overflow:auto;padding:1rem}
+.atlas aside{border-right:1px solid var(--border);background:var(--bg-alt);font-size:.85rem}
+.atlas input[type=search]{width:100%;padding:.4rem}
+.atlas h1{font-size:1.3rem;overflow-wrap:anywhere}
+.atlas h2{font-size:1rem;margin-top:1.5rem}
+#list details summary{cursor:pointer;margin:.3rem 0;overflow-wrap:anywhere}
+#list a{display:block;padding:.1rem .4rem;font-family:var(--font-mono);overflow-wrap:anywhere}
+#list a[aria-current]{background:var(--num-bg);color:var(--num-fg)}
+.graph{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow:auto;max-height:70vh}
+.graph svg{display:block;margin:auto;max-width:none}
+.graph text{fill:var(--text)}
+.graph .node path,.graph .node polygon{stroke:var(--text-muted);fill:var(--surface)}
+.graph .fork path,.graph .fork polygon{stroke:var(--blue);stroke-width:1.5}
+.graph .eapi path,.graph .eapi polygon{stroke:var(--orange);stroke-width:2.5}
+.graph .entry path,.graph .exit path,.graph .raise path{fill:var(--num-bg)}
+.graph .entry text,.graph .exit text,.graph .raise text{fill:var(--num-fg)}
+.graph .edge path{stroke:var(--text-muted);fill:none}
+.graph .edge polygon{stroke:var(--text-muted);fill:var(--text-muted)}
+.graph .fork{cursor:pointer}
+.graph .picked path,.graph .picked polygon{fill:var(--partial-bg)}
+.fork-row{border:1px solid var(--border);border-radius:var(--radius);padding:.5rem .75rem;margin:.4rem 0}
+.fork-row.picked{background:var(--partial-bg)}
+.fork-row code{overflow-wrap:anywhere}
+.badge{font-size:.75rem;padding:.05rem .4rem;border-radius:99px;background:var(--na-bg);color:var(--na);white-space:nowrap}
+.badge.reviewed{background:var(--ok-bg);color:var(--ok)}
+.badge.not-verified,.badge.weak-source,.badge.restates{background:var(--partial-bg);color:var(--partial)}
+.quote,.comment{color:var(--text-muted);font-size:.85rem;margin:.2rem 0 0 1rem;white-space:pre-wrap}
+.eapi-table span{display:inline-block;margin-right:.75rem}
+@media(max-width:45rem){.atlas{display:block;height:auto}}

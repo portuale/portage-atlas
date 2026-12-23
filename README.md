@@ -21,9 +21,13 @@ git clone --bare https://github.com/gentoo/portage.git .cache/portage.git
 .venv/bin/python -m atlas.ask                            # lists the questions it answers
 .venv/bin/python -m atlas.check                          # skeleton against independent counts
 .venv/bin/python -m atlas.trace_check dep lib/portage/dep/__init__.py   # graph against real runs of Portage's tests
+.venv/bin/python -m atlas.export_web OUTDIR [PATH_PREFIX...]   # browsable pages (needs Graphviz)
 ```
 
 `atlas.db` is plain SQLite: see `SCHEMA` in `atlas/build.py`.
+
+The pages are static. Serve them from the site root: they load `/assets/css/style.css` from the site around them
+and expect to live in `atlas/`, so export to `SITE/atlas`. Suspected defects are not exported.
 
 ## What it means
 
