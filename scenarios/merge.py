@@ -71,7 +71,9 @@ class Side:
         _write(self.repo + "/profiles/arch.list", "x86")
         _write(self.conf + "/etc/portage/make.conf",
                f'FEATURES="{FEATURES}"\nPKGDIR="{d}/pkgdir"\nDISTDIR="{d}/distdir"\nPORTAGE_TMPDIR="{d}/tmp"\n'
-               f'PORTAGE_LOGDIR=""\nCLEAN_DELAY="0"\nEMERGE_WARNING_DELAY="0"\n' + make_conf)
+               f'PORTAGE_LOGDIR=""\nCLEAN_DELAY="0"\nEMERGE_WARNING_DELAY="0"\n'
+               # Nothing leaves the machine: a case that downloads serves the files itself.
+               f'GENTOO_MIRRORS=""\nPORTAGE_BINHOST=""\n' + make_conf)
         os.symlink(self.repo + "/profiles/p", self.conf + "/etc/portage/make.profile")
         for rel, text in config.items():
             _write(f"{self.conf}/etc/portage/{rel}", text)

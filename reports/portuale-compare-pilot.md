@@ -355,8 +355,8 @@ env-update, the installed-package database, binary packages.
 package database and `/var/tmp`, and compares files and database after every
 step. Portage ran from the pinned source with its own `emerge`. Rows 114-153 were
 rerun; `scenarios/run.py` checks them. None was found filed in Portuale's
-backlog except where noted. Nothing here has been checked by the Portuale session
-yet.
+backlog except where noted.
+
 
 Preserved libraries behaved alike in every scenario tried (soname bump, rebuild,
 removal, `RUNPATH`, library chain, takeover, slots), as did `._cfg` numbering,
@@ -438,3 +438,109 @@ and installing with one program then upgrading or removing with the other.
 ### Cost
 
 Agents: 950,000 tokens (212k, 252k, 193k, 293k).
+
+### Check by the Portuale session
+
+As that session reports: rows 114-153 are filed as #1319-#1358, in order (row +
+1205), none rejected, none fixed (commit `2e7af9dcc` on its branch
+`backlog/open-1222`, not merged or pushed). With its current fixes rows 16, 19,
+24, 25 and 38 read "gone". It relied on `scenarios/run.py` and reread few cases.
+
+## Sixth round: binary packages, fetch, Manifest and ebuild phases
+
+2026-12-24. Portage `327efffc9`, Portuale `55bcd2799`. Four Sonnet agents, 165
+function pairs: the binary package index and binhosts, package formats, fetching
+and Manifest, phase orchestration, the shell phase code and its helpers.
+
+The beds are those of the fifth round, with a local HTTP server for binhosts and
+mirrors. The cases behind rows 154-190 were rerun here; `scenarios/run.py` checks
+the rows. None was found filed in Portuale's backlog. Nothing here has been
+checked by the Portuale session yet. Missing files at `quickpkg` time, found
+again, are rows 140 and 142.
+
+`ebuild manifest` output was byte-identical, gpkg and xpak packages built by one
+program installed with the other, and phase order was the same for source,
+binary, reinstall, upgrade and unmerge in the scenarios tried.
+
+### Installs or records the wrong thing
+
+| # | Difference | Case |
+|---|---|---|
+| 154 | `exit 0` in a phase counts as success: an upgrade whose `src_install` exits early removes the old files, rc 0 | `g23_exit0_empty` |
+| 155 | Reinstalling the same version runs the old `pkg_prerm`/`pkg_postrm` over the new environment: `pkg_postinst` then sees the old USE flags and code, and the database keeps them | `g24_reinst_use` |
+| 156 | Two binhosts with the same version and `BUILD_ID`: the plan shows the higher-priority build, the other one is installed | `g21_tworepos` |
+| 157 | A download into `PKGDIR` overwrites a local build of the same name and leaves its index entry stale; a later `-K` fails the digest check | `g21_binhostvar` |
+| 158 | A download refused as unsigned stays in `PKGDIR`, and the next `emerge -K` installs it unchecked | `g21_binhostvar` |
+| 159 | `FEATURES=keepwork`, rebuild after a USE change: the database records the old USE | `g23_resume` |
+| 160 | `keepwork`, or `ebuild X install`, after editing the ebuild runs the old `src_install` | `g23_edit` |
+| 161 | `RESTRICT=test` with `FEATURES=test` still sets `USE=test`: test dependencies are pulled, and a missing one fails the install | `g23_testdeps` |
+| 162 | `FEATURES=test` from `package.env` runs the tests but does not set `USE=test` | `g23_test` |
+| 163 | `ebuild X compile` ignores `REQUIRED_USE` | `g23_requse` |
+| 164 | The build directory and `WORKDIR` are 0755 (Portage 0700): other local users can read them, set-id files in `image/` included | `g23_mode` |
+| 165 | `FEATURES=fixlafiles` rewrites nothing: `.la` files, `CONTENTS` and `SIZE` differ | `g24_postinstall` |
+| 166 | `preinst`/`postinst` QA checks never run: `mimeinfo.cache` and `icon-theme.cache` a package forgot are missing | `g24_xdg` |
+
+### Fails where Portage works, or ignores a setting
+
+| # | Difference | Case |
+|---|---|---|
+| 167 | Source merges ignore `DISTDIR` of `make.conf`: fetched files are fetched again, a `RESTRICT=fetch` file is not found | `g22_distdir` |
+| 168 | A wrong file in `DISTDIR` is resumed instead of moved aside: the digest fails | `g22_fetch` |
+| 169 | `PORTAGE_CHECKSUM_FILTER` is ignored for distfiles | `g22_fetch` |
+| 170 | One unindexed, malformed `.tbz2` or `.xpak` in `PKGDIR` makes every `--usepkg` run fail | `g21_bad`, `g22_badfile` |
+| 171 | A truncated gpkg, or one without `Manifest`, is planned and fails at merge; Portage builds from the ebuild | `g22_tamper2` |
+| 172 | `PORTAGE_BINHOST` hosts default to `verify-signature = true`: unsigned gpkg that Portage installs are refused | `g21_binhostvar`, `g22_binhost` |
+| 173 | xpak packages from a `PORTAGE_BINHOST`-only host are not offered | `g22_binhost` |
+| 174 | `FEATURES=test-fail-continue` is ignored | `g23_test` |
+| 175 | A failure in the depend phase is silent: `-u` and `-pu @world` exit 0 without a word | `g23_metafail` |
+| 176 | A dropped or partial download is not kept: the next run starts from zero | `g22_fetch2` |
+| 177 | A failed binhost download leaves no `.partial` or `_checksum_failure_` file | `g21_remote` |
+| 178 | An HTTP index without `TIMESTAMP` is rejected; Portage uses `Last-Modified` | `g21_idx` |
+
+### Missing or wrong information
+
+| # | Difference | Case |
+|---|---|---|
+| 179 | elog messages from `pkg_pretend` are lost | `g23_log` |
+| 180 | A phase killed by a signal gives no error block | `g23_die` |
+| 181 | `register_success_hook` functions never run; `bashrc` is not sourced for `cleanrm` | `g23_hooks` |
+| 182 | Invalid `env.d` lines are skipped silently | `g24_helpers` |
+| 183 | No "Unrecognized configure options" or "jobserver unavailable" notice | `g23_qa` |
+| 184 | No QA notice for an invalid `.desktop` file | `g24_postinstall` |
+| 185 | "Messages for package" is printed after each package, not at the end of the run | `g24_post` |
+| 186 | A failing `prerm`/`postrm` is reported for `cat/pkg-1::` (no repository), without the log line | `g24_hooks` |
+| 187 | An unknown `mirror://` name is skipped without a warning | `g22_fetch2` |
+| 188 | Binaries already downloaded still count in "Size of downloads" | `g21_idx` |
+| 189 | `--usepkg-exclude` with `-K` says there are no binary packages, not that they are masked | `g21_select` |
+| 190 | Under `umask 077` the database copy of the ebuild is 0600 | `g23_env` |
+
+### Better, open or not run
+
+- Better in Portuale: `doins` refuses to write outside `${D}` through a symlink
+  (declared); a thick repository refuses a modified ebuild even without
+  `FEATURES=strict`; a bogus `BINPKG_COMPRESS` leaves no empty package; an index
+  without `PATH`, or a missing `file://` package, gives an error and not a
+  traceback.
+- Seen in the runs, with no check in `run.py`: downloaded binaries are not added
+  to `PKGDIR/Packages`. Reported by the agents, not confirmed here:
+  `PORTAGE_LOGDIR` logs lack `preinst`, `postinst` and unmerge output;
+  `einfo`/`ewarn` of `pkg_preinst`/`pkg_postinst` go to stderr; the missing
+  soname symlink notice bypasses elog.
+- Open (declared): a binary in `PKGDIR` but not in `Packages` is installed;
+  `sestante emaint binhost --fix` leaves `Packages.gz` stale, and with `ROOT` set
+  it checks the wrong directory and exits 0.
+- Open (effect unknown): `installsources` rewrites objects excluded by
+  `dostrip -x`; no unresolved-soname notice (no control with a resolvable
+  library); distfiles and logs are 0644; `ebuild install` after `qmerge` is
+  skipped; `MERGE_TYPE` differs for `--buildpkgonly` `pkg_pretend` and
+  `ebuild unmerge`.
+- Not reproduced: an agent reported that a server index rolled back to an older
+  `TIMESTAMP` is ignored in favour of the cache; on rerun both programs chose the
+  same version.
+- Not tested: signed packages and signing, https and ssh binhosts, sandbox and
+  userpriv, `--jobs`, interrupts, global updates on binary packages. Several
+  pairs have no entry because nobody ran them.
+
+### Cost
+
+Agents: 983,000 tokens (254k, 259k, 210k, 260k).

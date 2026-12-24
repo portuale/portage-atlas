@@ -78,6 +78,15 @@ def lacks_path(path):
     return lambda r: bool(r.files) and path not in r.files
 
 
+def messages_hold(text):
+    """The end-of-run elog block, not the output of the phase itself, has the text."""
+    return lambda r: text in r.out.partition("Messages for package")[2]
+
+
+def before_text(first, second):
+    return lambda r: first in r.out and r.out.index(first) < r.out.index(second)
+
+
 def final_build_too_early(r):
     last = max(i for i, c in enumerate(r.cpvs) if c == "sys-apps/systemd-1")
     return last < r.cpvs.index("net-misc/curl-2")
@@ -238,6 +247,43 @@ CHECKS = {
     151: ("g20_corrupt", 57, silent_about("Invalid db entry"), True),
     152: ("g17_types", 17, silent_about("inside the image directory"), True),
     153: ("g20_quickpkg", 10, works, False),
+    154: ("g23_exit0_empty", 3, lacks_path("/usr/s/x"), True),
+    155: ("g24_reinst_use", 1, file_says("/log", "off\\npostinst USE_foo=off"), True),
+    156: ("g21_tworepos", 2, file_says("/var/db/pkg/dev-libs/a-1/USE", "bar"), True),
+    157: ("g21_binhostvar", 16, fails, False),
+    158: ("g21_binhostvar", 10, has_path("/usr/share/a/f1"), True),
+    159: ("g23_resume", 3, file_lacks("/var/db/pkg/dev-libs/a-1/USE", "foo"), True),
+    160: ("g23_edit", 1, file_says("/usr/s/x", "install v1"), True),
+    161: ("g23_testdeps", 2, fails, False),
+    162: ("g23_test", 10, says("usetest=no"), True),
+    163: ("g23_requse", 1, works, False),
+    164: ("g23_mode", 0, says("modes 755 755"), True),
+    165: ("g24_postinstall", 0, file_says("/usr/lib64/libfoo.la", "-L/usr/lib64 -L/usr/lib64"), True),
+    166: ("g24_xdg", 0, lacks_path("/usr/share/applications/mimeinfo.cache"), True),
+    167: ("g22_distdir", 2, fails, False),
+    168: ("g22_fetch", 2, fails, False),
+    169: ("g22_fetch", 13, fails, False),
+    170: ("g21_bad", 5, says("not an xpak"), False),
+    171: ("g22_tamper2", 0, fails, False),
+    172: ("g21_binhostvar", 1, says("appears unsigned"), False),
+    173: ("g22_binhost", 5, fails, False),
+    174: ("g23_test", 7, fails, False),
+    175: ("g23_metafail", 2, silent_about("depend phase"), True),
+    176: ("g22_fetch2", 1, says("saved [512000/512000]"), True),
+    177: ("g21_remote", 5, silent_about("_checksum_failure_"), False),
+    178: ("g21_idx", 25, fails, False),
+    179: ("g23_log", 0, lambda r: "Messages for package" in r.out and not messages_hold("e-pretend")(r), True),
+    180: ("g23_die dsig declass dtop", 0, silent_about("called `exit`"), False),
+    181: ("g23_hooks", 0, silent_about("@@ success hook"), True),
+    182: ("g24_helpers", 0, silent_about("Invalid token"), True),
+    183: ("g23_qa", 0, silent_about("Unrecognized configure options"), True),
+    184: ("g24_postinstall", 4, silent_about(".desktop files"), True),
+    185: ("g24_post", 0, before_text("Messages for package", "(2 of 2)"), True),
+    186: ("g24_hooks", 5, says("dev-libs/a-1:: failed"), True),
+    187: ("g22_fetch2", 7, silent_about("No known mirror"), False),
+    188: ("g21_idx", 9, says("Size of downloads: 10 KiB"), True),
+    189: ("g21_select", 20, silent_about("masked"), False),
+    190: ("g23_env", 4, lambda r: r.files["/var/db/pkg/dev-libs/a-1/a-1.ebuild"].startswith("file 0o600"), True),
 }
 
 
