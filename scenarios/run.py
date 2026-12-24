@@ -1,4 +1,4 @@
-"""Run the scenarios and say which differences found by the pilot are still there.
+"""Run the scenarios and say which differences found by the comparison are still there.
 
     python -B scenarios/run.py [PATH-TO-emerge]
 
@@ -39,6 +39,22 @@ def fails(r):
     return not r.ok
 
 
+def works(r):
+    return r.ok
+
+
+def says(text):
+    return lambda r: text in r.out
+
+
+def silent_about(text):
+    return lambda r: text not in r.out
+
+
+def before(first, second):
+    return lambda r: r.cpvs.index(first) < r.cpvs.index(second)
+
+
 def final_build_too_early(r):
     last = max(i for i, c in enumerate(r.cpvs) if c == "sys-apps/systemd-1")
     return last < r.cpvs.index("net-misc/curl-2")
@@ -64,17 +80,78 @@ CHECKS = {
     16: ("g4_cycle_child", 1, final_build_too_early, True),
     17: ("g3_ign", 5, lambda r: "circular dependencies" in r.out and "before their runtime" in r.out, False),
     18: ("g4_similar", 0, fails, False),
+    19: ("g6_slotscan", 0, works, False),
+    20: ("g7_orarm", 0, has("dev-libs/lib-2"), True),
+    21: ("g7_completeauto", 1, has("dev-libs/b-2"), True),
+    22: ("g5_greedy_or", 0, lacks("dev-libs/a-1.1"), True),
+    23: ("g8_solve_indirect", 0, has("dev-libs/z-1"), True),
+    24: ("g8_solve_cross", 1, lambda r: r.ok and {"dev-libs/x-1", "dev-libs/z-2"} <= set(r.cpvs), False),
+    25: ("g8_solve_cross", 1, lambda r: "dev-libs/x-2 (ebuild)" in r.out and "dev-libs/z-2 (ebuild)" not in r.out, True),
+    26: ("g6_minor", 0, lambda r: {"dev-libs/b-1", "dev-libs/b-2"} <= set(r.cpvs), True),
+    27: ("g6_order", 1, before("sys-apps/portage-2", "dev-libs/a-1"), True),
+    28: ("g6_fetch", 0, works, False),
+    29: ("g9_slotprobe mask", 0, fails, False),
+    30: ("g9_probecascade", 0, lacks("dev-libs/d-1"), True),
+    31: ("g7_selfdep", 3, lacks("dev-libs/a-2"), True),
+    32: ("g7_bindeps", 0, fails, False),
+    33: ("g7_bindeps", 3, fails, False),
+    34: ("g8_bpo", 3, fails, False),
+    35: ("g8_args", 0, says("invalid atom"), False),
+    36: ("g8_args", 3, fails, False),
+    37: ("g8_world", 0, fails, False),
+    38: ("g5_nokw2", 0, works, False),
+    39: ("g9_autounmask two", 0, silent_about("REQUIRED_USE"), False),
+    40: ("g6_maskmsg", 0, says("masked by: package.mask"), False),
+    41: ("g6_blockmsg", 0, lambda r: "[blocks B" in r.out and "pulled in by" not in r.out, False),
+    42: ("g5_pkgmask", 0, has("dev-libs/a-1"), True),
+    43: ("g7_rootdeps", 0, has("dev-libs/t-1"), True),
+    44: ("g8_uii", 0, lambda r: r.ok and not r.cpvs and "masked" not in r.out, False),
+    45: ("g8_resume", 5, has("dev-libs/c-1"), True),
+    46: ("g8_resume", 4, before("dev-libs/a-1", "dev-libs/c-1"), True),
+    47: ("g8_resume_repo", 0, lambda r: "USE=" not in r.out and "::" not in r.out, True),
+    48: ("g8_resume", 2, has("dev-libs/a-1"), True),
+    49: ("g5_changedslot", 0, lambda r: ("binary", "dev-libs/a-1") in r.plan, True),
+    50: ("g9_probeopts", 0, has("dev-libs/b-1"), True),
+    51: ("g10_chost", 1, has("dev-libs/a-2"), True),
+    52: ("g11_slotbt newparent", 2, lambda r: "dev-libs/b-2" in r.cpvs and ("binary", "dev-libs/a-1") in r.plan, True),
+    53: ("g11_slotbt bins_bare", 0, has("dev-libs/b-1"), True),
+    54: ("g10_invalid", 0, has("dev-libs/a-2"), True),
+    55: ("g13_bootdep need", 0, works, False),
+    56: ("g13_bootdep top", 0, before("dev-libs/top-1", "dev-libs/a-1"), True),
+    57: ("g14_quickpkg", 0, works, False),
+    58: ("g13_cdrepo", 0, has("dev-libs/a-1"), True),
+    59: ("g11_use requse", 0, says("Change USE: +foo"), False),
+    60: ("g10_requse_world", 0, fails, False),
+    61: ("g10_ebvis2", 0, fails, False),
+    62: ("g10_slotfb_depclean", 0, fails, False),
+    63: ("g13_reinst kw", 1, fails, False),
+    64: ("g12_sets nested", 0, says("set 'system' not found"), False),
+    65: ("g12_sets dynamic", 0, says("set 'module-rebuild' not found"), False),
+    66: ("g14_virtdepth", 0, lacks("dev-libs/q-2"), True),
+    67: ("g13_orvis gone", 0, has("dev-libs/b-1"), True),
+    68: ("g13_orvis_new gone", 0, has("dev-libs/b-1"), True),
+    69: ("g12_probe norevbump", 2, lacks("app-misc/b-1"), True),
+    70: ("g12_license", 0, silent_about("masked by LICENSE changes"), True),
+    71: ("g14_instmask_dep", 0, silent_about("installed packages are masked"), True),
+    72: ("g14_instmask", 2, silent_about("installed packages are masked"), True),
+    73: ("g14_provided", 0, says("pulled in by 'args'"), True),
+    74: ("g14_binchdeps", 0, silent_about("ignored due to changed dependencies"), True),
+    75: ("g10_invalid", 5, lambda r: "masked by: LICENSE)" in r.out and "expected" not in r.out, False),
+    76: ("g10_ebvis", 4, silent_about("ebuild not available"), False),
+    77: ("g12_nodeps", 4, silent_about("have been skipped"), True),
+    78: ("g13_cdrepo", 1, says("Detected ebuild dependency change"), True),
 }
 
 
-def run_case(name, env, tmp):
-    result = os.path.join(tmp, name + ".json")
-    log = os.path.join(tmp, name + ".log")
+def run_case(case, env, tmp):
+    name, *args = case.split()
+    result = os.path.join(tmp, "_".join([name, *args]) + ".json")
+    log = result[:-5] + ".log"
     with open(log, "w") as f:
-        rc = subprocess.run([sys.executable, "-B", "-W", "ignore", os.path.join(ROOT, "scenarios/cases", name + ".py")],
+        rc = subprocess.run([sys.executable, "-B", "-W", "ignore", os.path.join(ROOT, "scenarios/cases", name + ".py"), *args],
                             cwd=ROOT, env=dict(env, CMP_JSON=result), stdout=f, stderr=subprocess.STDOUT).returncode
     if rc:
-        print(f"case {name} stopped with status {rc}, see {log}")
+        print(f"case {case} stopped with status {rc}, see {log}")
     try:
         with open(result) as f:
             return [Run(x) for x in json.load(f)]

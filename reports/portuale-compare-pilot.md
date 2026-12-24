@@ -15,15 +15,16 @@ pairs each. Model-written: check before using.
   measured.
 
 The scenarios are in `scenarios/cases/`. `python -B scenarios/run.py [EMERGE]`
-reruns the checks for the 18 rows of the first table and says which are still
-present. All 18 are present with Portuale `4f1e2099e`.
+reruns the checks for rows 1-78 and says which are still present. All 78 are
+present with Portuale `55bcd2799` (rows 1-50 also with `707acaece`). The checks
+look at Portuale's output only: they do not test what Portage does.
 
 ## Check by the Portuale session
 
 Reported by that session on 2026-12-24, not rerun here. All 18 reproduce, with
 its current build, with both `/usr/bin/emerge` 3.0.84 and `ResolverPlayground`.
 They are filed as #1212-#1229 (portuale `072eeab4f`, branch
-`backlog/open-1222`, not in main). Nothing is fixed.
+`backlog/open-1222`, not yet in main then; merged since). Nothing is fixed.
 
 - Row 11 shows only at `--backtrack=1`.
 - Row 15 counts only when the added dependency is installed; otherwise Portage's
@@ -78,17 +79,14 @@ written to the cache, 1.9 million read back, 20,000 generated.
 
 2026-12-24. Portage `327efffc9`, Portuale `707acaece`. Five Sonnet agents, five
 pairs each, mostly `depgraph.py`. Portage ran through `ResolverPlayground` only.
-All case scripts were rerun; the output of about a dozen rows was read. The cases
-are in
-`work/cmp/cases/` (not committed); `scenarios/run.py` does not cover them.
-Some take a variant name as argument. Rows 1-18 are still present with this
-Portuale.
+The cases are in `scenarios/cases/` (`g5_` to `g9_`). Some take a variant name
+as argument. Rows 1-18 are still present with this Portuale.
 
 ### Check by the Portuale session
 
 Reported by that session on 2026-12-24, not rerun here. It reran every row with
 its current build, `ResolverPlayground` and `/usr/bin/emerge` 3.0.84, and filed
-#1231-#1261 (portuale `a004a467e`, branch `backlog/open-1222`, not in main).
+#1231-#1261 (portuale `a004a467e`, branch `backlog/open-1222`, not yet in main then; merged since).
 Nothing is fixed. It found no duplicate in its open backlog (#1185 is close to
 row 28, in the opposite direction). All rows reproduce, with these limits:
 
@@ -174,3 +172,71 @@ Read in the code, not run: `--rebuild-if-new-slot=n` and complete mode; the
 ### Cost
 
 Agents: 822,000 tokens (157k, 154k, 159k, 192k, 160k).
+
+## Third round: the rest of the resolver
+
+2026-12-24. Portage `327efffc9`, Portuale `55bcd2799`. Five Sonnet agents, 62
+functions of `depgraph.py`: the 42 with a linked Portuale function and 6 or more
+forks that were left, and 20 with no link. Portage ran through
+`ResolverPlayground` only. All cases were rerun and both outputs read for every
+row below. `scenarios/run.py` checks rows 51-78; all are present. Not filed in
+Portuale's backlog; the agents found none of them already there.
+
+### Wrong or broken result
+
+| # | Difference | Case |
+|---|---|---|
+| 51 | `--usepkgonly` plans a binary built for another CHOST | `g10_chost` |
+| 52 | `--usepkg`: a new sub-slot plus the old binary of its consumer, no warning | `g11_slotbt newparent` |
+| 53 | The same stale binary with the child not installed: the old child is installed instead of rebuilding the parent (declared) | `g11_slotbt bins_bare` |
+| 54 | An ebuild with an empty `SLOT` is planned | `g10_invalid` |
+| 55 | The automatic cycle break builds against a partner that lacks the required USE flag; Portage refuses | `g13_bootdep need` |
+| 56 | The automatic cycle break lists an outside consumer before the cycle is built | `g13_bootdep top` |
+| 57 | `--quickpkg-direct=y` with another `ROOT` plans a merge into the running root | `g14_quickpkg` |
+| 58 | `--changed-deps` compares with the ebuild of another repository: needless rebuild and repository switch | `g13_cdrepo` |
+| 59 | The USE change it suggests breaks `REQUIRED_USE` | `g11_use requse` |
+
+### Fails or misses work where Portage does not
+
+| # | Difference | Case |
+|---|---|---|
+| 60 | A malformed `REQUIRED_USE` in one version aborts `-uD @world` | `g10_requse_world` |
+| 61 | `--usepkgonly --use-ebuild-visibility=y` rejects every binary | `g10_ebvis2` |
+| 62 | `--depclean` refuses when the ebuild's `SLOT` differs from the installed one | `g10_slotfb_depclean` |
+| 63 | `-u <atom>` fails when the installed package has only masked ebuilds (code note) | `g13_reinst kw` |
+| 64 | A user set that nests `@system` fails: "set not found" | `g12_sets nested` |
+| 65 | `@module-rebuild`, `@live-rebuild` and other built-in sets fail as arguments; also seen on the real system | `g12_sets dynamic` |
+| 66 | `--deep=N`: a `virtual/` package counts as one more level, updates are missed | `g14_virtdepth` |
+| 67 | `-uD`: an installed `\|\|` provider gone from the tree is replaced by another | `g13_orvis gone` |
+| 68 | The same without `-u` | `g13_orvis_new gone` |
+| 69 | `--oneshot` on a package whose sub-slot moved: consumers are not rebuilt (declared) | `g12_probe norevbump` |
+
+### Missing or wrong information
+
+| # | Difference | Case |
+|---|---|---|
+| 70 | No "updates are masked by LICENSE changes" notice | `g12_license` |
+| 71 | An installed license-masked package is not listed (declared) | `g14_instmask_dep` |
+| 72 | A `package.mask`ed world package is reported without the reason | `g14_instmask` |
+| 73 | The `package.provided` warning says `args` for a world entry and gives no fix (declared) | `g14_provided` |
+| 74 | A binary ignored for changed dependencies gets no notice | `g14_binchdeps` |
+| 75 | A malformed `LICENSE` is reported as a license mask, without the error | `g10_invalid` |
+| 76 | A binary without an ebuild: the reason "ebuild not available" is lost | `g10_ebvis` |
+| 77 | `--nodeps`: no "update skipped" warning | `g12_nodeps` |
+| 78 | `--changed-deps-report=y` names a package from another repository that did not change | `g13_cdrepo` |
+
+### Better, open or not run
+
+- Two installed slots, the lower one pins the child: Portage upgrades and breaks
+  it, Portuale holds it.
+- A `REQUIRED_USE` case with an older version that fits: Portuale installs it,
+  Portage refuses.
+- `--nodeps` with two versions of one slot: Portuale fails, Portage lists both.
+- `--changed-deps-report=y` with dynamic dependencies: only Portuale prints.
+- Read in the code, not run: `--autounmask-continue` records no change;
+  `=cat/pkg-1` records no slot in world (declared); the parallel scheduler has no
+  implicit libc edges; world is written after the merge, not before.
+
+### Cost
+
+Agents: 899,000 tokens (144k, 204k, 194k, 201k, 155k).
