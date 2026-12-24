@@ -7,8 +7,8 @@ pairs each. Model-written: check before using.
 
 - "Confirmed" means a scenario run with both programs shows the difference. All
   scenarios were run a second time; their output was read for most rows, not all.
-- Portage runs through `ResolverPlayground`, not through the `emerge` command
-  line, so a difference caused by command-line defaults is possible.
+- The pilot ran Portage through `ResolverPlayground`, not through the `emerge`
+  command line. The later check below also used the installed `emerge`.
 - Causes and source lines are the agents'. One was checked and is wrong: an agent
   called `rebuild_if_entries` dead code, but `resolve/assemble.rs:115` calls it.
 - The scenarios are built to reach a branch. How often users meet them is not
@@ -18,28 +18,43 @@ The scenarios are in `scenarios/cases/`. `python -B scenarios/run.py [EMERGE]`
 reruns the checks for the 18 rows of the first table and says which are still
 present. All 18 are present with Portuale `4f1e2099e`.
 
+## Check by the Portuale session
+
+Reported by that session on 2026-12-24, not rerun here. All 18 reproduce, with
+its current build, with both `/usr/bin/emerge` 3.0.84 and `ResolverPlayground`.
+They are filed as #1212-#1229 (portuale `072eeab4f`, branch
+`backlog/open-1222`, not in main). Nothing is fixed.
+
+- Row 11 shows only at `--backtrack=1`.
+- Row 15 counts only when the added dependency is installed; otherwise Portage's
+  plan lacks it.
+- Row 16 was checked against the playground only, because the host has `curl`
+  and `systemd` installed.
+- To run the installed `emerge` on a playground, drop `PORTAGE_REPOSITORIES` and
+  `PORTAGE_RUNNING_ROOT` and set `SYSROOT` to the playground's `eroot`.
+
 ## Portuale gives the user less than Portage
 
-| # | Difference | Case |
-|---|---|---|
-| 1 | `--rebuild-if-*` with an atom request does not rebuild the dependent in world | `g1_rb_atom` |
-| 2 | `--rebuild-if-*` rebuilds cascade to indirect dependents | `g1_rb_cascade`, `g4_rebuild` |
-| 3 | `--usepkg --rebuild-if-*` installs the stale binary of the parent | `g1_rb_binary`, `g4_rebuild_bin` |
-| 4 | A new slot rebuilds a package that depends on another slot | `g4_rebuild` |
-| 5 | `--backtrack=0` drops the rebuild and exits 0 | `g4_rebuild` |
-| 6 | An older version that exists only as binary is not used to break a cycle | `g3_oldbin` |
-| 7 | `--usepkgonly`: a binary-only replacement of a stale `:=` parent fails | `g3_slotop` |
-| 8 | The note says that parent "was not rebuilt" while the plan reinstalls it | `g3_slotop` |
-| 9 | A binary with other USE flags than a `[foo]` dependency asks for is refused | `g1_ignored_binary` |
-| 10 | No "binary packages have been ignored" notice | `g1_ignored_notice` |
-| 11 | A `:=` conflict with a binary parent fails at `--backtrack=1` | `g1_abi_binary` |
-| 12 | `:=` rebuild fails when the parent ebuild changed SLOT without a new version | `g2_slotmove`, `g2_binslot` |
-| 13 | A second, newer JDK is installed although an installed provider satisfies the virtual (without `-u`) | `g2_virt` |
-| 14 | `--backtrack=0` fails on a slotted virtual | `g3_virt2` |
-| 15 | A flag-off cycle break that Portage performs is refused | `g1_cb_disable`, `g2_adds` |
-| 16 | `--cycle-break` with two slots of one package: the final build is ordered before the other slot it needs | `g4_cycle_child` |
-| 17 | On an unsolvable cycle, the error is followed by "will be merged before their runtime dependencies" | `g3_ign` |
-| 18 | A `\|\|` group with one satisfiable atom out of two is taken, and the run fails | `g4_similar` |
+| # | Difference | Case | Portuale backlog |
+|---|---|---|---|
+| 1 | `--rebuild-if-*` with an atom request does not rebuild the dependent in world | `g1_rb_atom` | #1212 |
+| 2 | `--rebuild-if-*` rebuilds cascade to indirect dependents | `g1_rb_cascade`, `g4_rebuild` | #1213 |
+| 3 | `--usepkg --rebuild-if-*` installs the stale binary of the parent | `g1_rb_binary`, `g4_rebuild_bin` | #1214 |
+| 4 | A new slot rebuilds a package that depends on another slot | `g4_rebuild` | #1215 |
+| 5 | `--backtrack=0` drops the rebuild and exits 0 | `g4_rebuild` | #1216 |
+| 6 | An older version that exists only as binary is not used to break a cycle | `g3_oldbin` | #1217 |
+| 7 | `--usepkgonly`: a binary-only replacement of a stale `:=` parent fails | `g3_slotop` | #1218 |
+| 8 | The note says that parent "was not rebuilt" while the plan reinstalls it | `g3_slotop` | #1219 |
+| 9 | A binary with other USE flags than a `[foo]` dependency asks for is refused | `g1_ignored_binary` | #1220 |
+| 10 | No "binary packages have been ignored" notice | `g1_ignored_notice` | #1221 |
+| 11 | A `:=` conflict with a binary parent fails at `--backtrack=1` | `g1_abi_binary` | #1222 |
+| 12 | `:=` rebuild fails when the parent ebuild changed SLOT without a new version | `g2_slotmove`, `g2_binslot` | #1223 |
+| 13 | A second, newer JDK is installed although an installed provider satisfies the virtual (without `-u`) | `g2_virt` | #1224 |
+| 14 | `--backtrack=0` fails on a slotted virtual | `g3_virt2` | #1225 |
+| 15 | A flag-off cycle break that Portage performs is refused | `g1_cb_disable`, `g2_adds` | #1226 |
+| 16 | `--cycle-break` with two slots of one package: the final build is ordered before the other slot it needs | `g4_cycle_child` | #1227 |
+| 17 | On an unsolvable cycle, the error is followed by "will be merged before their runtime dependencies" | `g3_ign` | #1228 |
+| 18 | A `\|\|` group with one satisfiable atom out of two is taken, and the run fails | `g4_similar` | #1229 |
 
 Portuale's notes declare part of 3 (only kept installed parents) and part of 15.
 
