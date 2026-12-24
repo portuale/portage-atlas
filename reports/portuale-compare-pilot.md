@@ -255,8 +255,17 @@ Agents: 899,000 tokens (144k, 204k, 194k, 201k, 155k).
 2026-12-24. Portage `327efffc9`, Portuale `55bcd2799`. The 29 linked
 functions of `dep/`, `dep_check.py` and `package/ebuild/config*.py`. All cases
 were rerun against the pinned Portage and both outputs read for every row below.
-`scenarios/run.py` checks rows 79-113; all are present. None was found filed in
-Portuale's backlog. Nothing here has been checked by the Portuale session yet.
+`scenarios/run.py` checks rows 79-113; all are present.
+
+### Check by the Portuale session
+
+Reported by that session on 2026-12-24, not rerun here. All 35 rows showed on its
+current build and are filed as #1286-#1318 (portuale `707ebe505`), in row order;
+nothing is fixed. Rows 79 and 80 share #1286. Row 91 is not filed: EAPI 5 only.
+Row 84 (#1290): PMS says a profile `-atom` does "not necessarily" remove a
+repository mask, so both behaviours are allowed; filed with that note. It did not
+recheck the "declared" marks; #959 decided the order of equally specific atoms
+only, not row 88. Its build also reads rows 19, 24 and 25 as gone.
 
 ### Pure functions: equal on real input
 
@@ -334,3 +343,98 @@ The differences below all need input the local system does not have.
 ### Cost
 
 Agents: 402,000 tokens (190k, 212k).
+
+## Fifth round: merge and the installed database
+
+2026-12-24. Portage `327efffc9`, Portuale `55bcd2799`. Four Sonnet agents, 89
+pairs: merging into `ROOT`, removal, preserved libraries, `CONFIG_PROTECT`,
+env-update, the installed-package database, binary packages.
+
+`scenarios/merge.py` installs for real with both programs, each into its own
+`ROOT`, inside a user and mount namespace that hides the host configuration,
+package database and `/var/tmp`, and compares files and database after every
+step. Portage ran from the pinned source with its own `emerge`. Rows 114-153 were
+rerun; `scenarios/run.py` checks them. None was found filed in Portuale's
+backlog except where noted. Nothing here has been checked by the Portuale session
+yet.
+
+Preserved libraries behaved alike in every scenario tried (soname bump, rebuild,
+removal, `RUNPATH`, library chain, takeover, slots), as did `._cfg` numbering,
+and installing with one program then upgrading or removing with the other.
+
+### Destroys or leaves wrong files and database
+
+| # | Difference | Case |
+|---|---|---|
+| 114 | `-C @system`, `@world`, `@installed`, `@selected` remove the members; Portage refuses these sets | `g18_sets` |
+| 115 | `--depclean` with an empty world and no `@system` removes everything; Portage aborts | `g18_sel` |
+| 116 | `/bin -> usr/bin`: a package silently overwrites another's file; removing the first then deletes it | `g17_misc` |
+| 117 | Two different files that land on one path through `lib64 -> lib` are merged, one is lost | `g17_collide` |
+| 118 | `PORTAGE_PACKAGE_EMPTY_ABORT` is ignored: an empty upgrade removes all files | `g17_collide` |
+| 119 | A setuid file with a hard link outside the package is upgraded or removed; the link keeps the old binary | `g18_files`, `g17_collide` |
+| 120 | `env.d` `COLON_SEPARATED` and `SPACE_SEPARATED` are ignored: `XDG_DATA_DIRS` keeps one file's value | `g19_env syntax` |
+| 121 | `env.d` continuations, `export`, quotes and comments are dropped or garbled | `g19_env syntax` |
+| 122 | No env-update after a removal: `PATH`, `LDPATH`, `CONFIG_PROTECT` of removed packages stay | `g19_env stack` |
+| 123 | A comment added to `ld.so.conf` is lost when nothing else changes | `g19_env ldso` |
+| 124 | `quickpkg` stores directories as 0700; merging it gives `/usr` 0700 (#1153 covers ownership, not modes) | `g20_dirmodes` |
+| 125 | `unmerge-backup` packages lose directory modes (0750, 1777) | `g20_dirmodes` |
+| 126 | `-C @myset` leaves the set in `world_sets`, so it comes back | `g18_sel` |
+| 127 | `-C --deselect=n` still removes the world entry | `g18_sel` |
+| 128 | An empty `.keep*` file is config-protected | `g17_config` |
+| 129 | A rejected update of a deleted config file is remembered as offered and not offered again | `g17_config2` |
+| 130 | Removal ignores `PORTAGE_TMPDIR` of `make.conf`: phases run in `/var/tmp/portage` | `g20_unmergetmp` |
+| 131 | An installed entry without `environment.bz2` runs the environment left by an earlier failed removal | `g18_stale4` |
+
+### Fails where Portage works
+
+| # | Difference | Case |
+|---|---|---|
+| 132 | A file that becomes a directory, or the reverse, stops the merge; Portage renames to `.backup.0000` | `g19_dir`, `g17_types` |
+| 133 | An installed `env.d` `PATH` without `/usr/bin` breaks every later build | `g19_path` |
+| 134 | `COLLISION_IGNORE` is ignored: a shared `.pyc` or `/lib/modules` file refuses the second package | `g17_collide` |
+| 135 | `-C 'dev-libs/*'`: "invalid atom" | `g18_sel` |
+| 136 | `ebuild X unmerge` with a failing `pkg_prerm` or `pkg_postrm` stops halfway | `g18_cmd` |
+| 137 | An installed entry without `CONTENTS` cannot be removed | `g20_corrupt` |
+| 138 | One non-UTF-8 byte in `CONTENTS`: the package cannot be removed or upgraded | `g20_corrupt` |
+| 139 | A corrupt `environment.bz2`: removal and upgrade fail every time | `g20_corrupt` |
+| 140 | `unmerge-backup` with an installed file missing: the package cannot be removed | `g18_backup` |
+| 141 | An installed invalid `SLOT`: reinstalling collides with itself | `g20_badslot` |
+| 142 | `quickpkg` of a package with a missing file fails | `g20_quickpkg` |
+| 143 | `quickpkg @world` and other sets: "no match" | `g20_quickpkg` |
+| 144 | `--noconfmem` is refused (declared) | `g17_config` |
+
+### Missing or wrong information
+
+| # | Difference | Case |
+|---|---|---|
+| 145 | No "config file needs updating" notice, ever | `g20_cfgnotice` |
+| 146 | Unowned files are overwritten without a word | `g17_collide` |
+| 147 | `portageq metadata`: `CATEGORY`, `PF` and environment variables are empty | `g20_auxget` |
+| 148 | A corrupt preserved-libs registry is silently ignored | `g19_plib2 registry` |
+| 149 | No `>>> needed` lines when removing a library | `g19_plib unmerge` |
+| 150 | Malformed `profiles/updates` lines are skipped silently | `g20_badline` |
+| 151 | No "Invalid db entry" warning | `g20_corrupt` |
+| 152 | No QA notice for a symlink pointing into `${D}` | `g17_types` |
+| 153 | `quickpkg` with an unknown atom among good ones exits 0 | `g20_quickpkg` |
+
+### Better, open or not run
+
+- Better in Portuale: a user's hard link keeps its mode on removal (Portage
+  leaves it 000); `-C <vdb directory>` works; `INSTALL_MASK` patterns with `?`;
+  `cat/pkg::repo` configuration lines follow a package move.
+- Open: update files are applied by name, so a chain across years can stop
+  halfway (Portage uses directory order, no better); a move onto an installed
+  package hides the old entry (declared, #391) and `--depclean` then exits 1;
+  a move can turn a blocker into a self-blocker; Portuale runs `pkg_prerm` of an
+  entry without `EAPI`; it never removes `sys-apps/portage`, even with another
+  `ROOT`; `quickpkg` drops excluded config files and, with `ROOT`, writes under
+  it (declared); registry files are 0644, Portage 0660.
+- Read in the code, not run: no sync after a merge (`merge-sync`); no
+  read-only-filesystem check before copying; a failed unlink aborts the removal.
+- Not tested: locking between concurrent runs, 32-bit and multilib libraries,
+  `--quickpkg-direct` merges, signals during a merge. Several pairs have no entry
+  because nobody ran them.
+
+### Cost
+
+Agents: 950,000 tokens (212k, 252k, 193k, 293k).

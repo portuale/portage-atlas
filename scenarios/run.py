@@ -21,6 +21,9 @@ with open(os.path.join(ROOT, "atlas", "build.py")) as f:
 
 class Run:
     def __init__(self, raw):
+        # A real merge records both sides and the files of each ROOT: the checks read Portuale's.
+        raw = raw.get("portuale", raw)
+        self.files = raw.get("files", {})
         self.ok, self.out = raw["rc"] == 0, raw["out"]
         rows = re.findall(r"^\[(ebuild|binary)[^\]]*\]\s+([^\s:]+)", self.out, re.M)
         self.plan = [(kind, cpv) for kind, cpv in rows]
@@ -53,6 +56,26 @@ def silent_about(text):
 
 def before(first, second):
     return lambda r: r.cpvs.index(first) < r.cpvs.index(second)
+
+
+def file_says(path, text):
+    return lambda r: text in r.files.get(path, "")
+
+
+def file_lacks(path, text):
+    return lambda r: path in r.files and text not in r.files[path]
+
+
+def is_dir(path, mode):
+    return lambda r: r.files.get(path) == "dir " + mode
+
+
+def has_path(path):
+    return lambda r: path in r.files
+
+
+def lacks_path(path):
+    return lambda r: bool(r.files) and path not in r.files
 
 
 def final_build_too_early(r):
@@ -175,6 +198,46 @@ CHECKS = {
     111: ("g16_validate", 3, silent_about("not a symlink"), True),
     112: ("g16_penv", 6, silent_about("non-existent"), True),
     113: ("g16_vars", 0, says("bar -foo"), True),
+    114: ("g18_sets", 1, works, False),
+    115: ("g18_sel", 18, works, False),
+    116: ("g17_misc", 3, works, False),
+    117: ("g17_collide", 2, works, False),
+    118: ("g17_collide", 9, works, False),
+    119: ("g18_files", 1, works, False),
+    120: ("g19_env syntax", 0, file_says("/etc/profile.env", "COLON_SEPARATED"), True),
+    121: ("g19_env syntax", 6, file_says("/etc/profile.env", "1#no"), True),
+    122: ("g19_env stack", 3, file_says("/etc/profile.env", "/a:"), True),
+    123: ("g19_env ldso", 1, file_lacks("/etc/ld.so.conf", "# mine"), True),
+    124: ("g20_dirmodes", 3, is_dir("/usr", "0o700"), True),
+    125: ("g20_dirmodes", 10, is_dir("/var/spool/g20d", "0o755"), True),
+    126: ("g18_sel", 5, file_says("/var/lib/portage/world_sets", "@mine"), True),
+    127: ("g18_sel", 9, file_lacks("/var/lib/portage/world", "dev-libs/a"), True),
+    128: ("g17_config", 17, has_path("/etc/._cfg0000_.keep_a"), True),
+    129: ("g17_config2", 2, lacks_path("/etc/._cfg0000_a.conf"), True),
+    130: ("g20_unmergetmp", 1, file_says("/prerm", "/var/tmp/portage"), True),
+    131: ("g18_stale4", 3, file_says("/prerm-ran", "STAMP=first"), True),
+    132: ("g19_dir", 1, fails, False),
+    133: ("g19_path", 1, fails, False),
+    134: ("g17_collide", 13, fails, False),
+    135: ("g18_sel", 14, fails, False),
+    136: ("g18_cmd", 1, fails, False),
+    137: ("g20_corrupt", 14, fails, False),
+    138: ("g20_corrupt", 74, fails, False),
+    139: ("g20_corrupt", 29, fails, False),
+    140: ("g18_backup", 1, fails, False),
+    141: ("g20_badslot", 1, fails, False),
+    142: ("g20_quickpkg", 11, fails, False),
+    143: ("g20_quickpkg", 14, fails, False),
+    144: ("g17_config", 3, fails, False),
+    145: ("g20_cfgnotice", 1, silent_about("needs updating"), True),
+    146: ("g17_collide", 3, silent_about("overwrite"), True),
+    147: ("g20_auxget", 1, says("a b\n\n\n\ntest"), True),
+    148: ("g19_plib2 registry", 6, silent_about("Error loading"), True),
+    149: ("g19_plib unmerge", 2, silent_about(">>> needed"), True),
+    150: ("g20_badline", 1, silent_about("ERROR:"), True),
+    151: ("g20_corrupt", 57, silent_about("Invalid db entry"), True),
+    152: ("g17_types", 17, silent_about("inside the image directory"), True),
+    153: ("g20_quickpkg", 10, works, False),
 }
 
 
