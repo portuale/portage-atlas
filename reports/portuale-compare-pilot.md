@@ -1,4 +1,4 @@
-# Pilot: Portage against Portuale on 20 linked resolver functions
+# Portage against Portuale on linked resolver functions
 
 2026-12-24. Portage `327efffc9`, Portuale `4f1e2099e`. Four Sonnet agents, five
 pairs each. Model-written: check before using.
@@ -73,3 +73,81 @@ Portuale's notes declare part of 3 (only kept installed parents) and part of 15.
 
 Agents: 606,000 tokens (145k, 178k, 137k, 145k). Main session: about 110,000
 written to the cache, 1.9 million read back, 20,000 generated.
+
+## Second round: 25 more pairs
+
+2026-12-24. Portage `327efffc9`, Portuale `707acaece`. Five Sonnet agents, five
+pairs each, mostly `depgraph.py`. Portage ran through `ResolverPlayground` only.
+All case scripts were rerun; the output of about a dozen rows was read. Not filed
+in Portuale's backlog, and not compared with it. The cases are in
+`work/cmp/cases/` (not committed); `scenarios/run.py` does not cover them.
+Some take a variant name as argument. Rows 1-18 are still present with this
+Portuale.
+
+### Wrong or broken result
+
+| # | Difference | Case |
+|---|---|---|
+| 19 | An installed blocker of a slot not walked is ignored once another slot is; exit 0 | `g6_slotscan` |
+| 20 | `-u lib` upgrades and leaves an installed `\|\|` consumer broken, no warning | `g7_orarm` |
+| 21 | `--complete-graph-if-new-ver=n`: an upgrade with a USE or sub-slot change breaks a world dependency | `g7_completeauto` |
+| 22 | A blocker in an unchosen `\|\|` branch stops the update of the installed old slot | `g5_greedy_or` |
+| 23 | A package needed only by the losing instance still constrains: a downgrade or older version, plus an orphan | `g8_solve_indirect` |
+| 24 | Two linked conflicts at `--backtrack=0`: a broken plan, exit 0 | `g8_solve_cross` |
+| 25 | In the same case the skipped-update warning names one package of two | `g8_solve_cross` |
+| 26 | `\|\| ( b ) \|\| ( b:1 )` installs two slots of `b` | `g6_minor` |
+| 27 | In a runtime cycle, a new `sys-apps/portage` is merged before its dependency | `g6_order` |
+| 28 | `--pretend --fetchonly` with mutually blocking packages exits 0 and says nothing | `g6_fetch` |
+
+### Fails or plans nothing where Portage works
+
+| # | Difference | Case |
+|---|---|---|
+| 29 | An installed `:=` child whose ebuild moved sub-slot and is masked or keyworded makes the run fail | `g9_slotprobe mask` |
+| 30 | After that rebuild without `-u`, other consumers of the old sub-slot are not rebuilt | `g9_probecascade` |
+| 31 | A build dependency on an older version of itself: `-uD` plans nothing | `g7_selfdep` |
+| 32 | `--with-bdeps=y`: a binary with a missing or masked build dependency aborts the run | `g7_bindeps` |
+| 33 | `--with-bdeps=y`: a blocker in a binary's `DEPEND` fails the run | `g7_bindeps` |
+| 34 | `--buildpkgonly` refuses an upgrade whose dependency the installed version satisfies | `g8_bpo` |
+| 35 | Path arguments (binary package, ebuild, installed file) are rejected | `g8_args` |
+| 36 | The bare name of a binary-only or ebuild-less package is not found | `g8_args` |
+| 37 | `emerge world` and `emerge system` without `@` fail | `g8_world` |
+
+### Missing or wrong information, option ignored
+
+| # | Difference | Case |
+|---|---|---|
+| 38 | `--autounmask` with `KEYWORDS` empty or `-*`: no `**` change proposed, exit 0 | `g5_nokw2` |
+| 39 | `--autounmask` reports the keyword mask and hides the failing `REQUIRED_USE` | `g9_autounmask two` |
+| 40 | A blocker against an installed package is reported as "masked by package.mask" | `g6_maskmsg` |
+| 41 | The blocker error has no "pulled in by" list (declared) | `g6_blockmsg` |
+| 42 | `--newuse` rebuilds for a flag masked by `package.use.mask` | `g5_pkgmask` |
+| 43 | EAPI 5 `--root-deps=rdeps` still merges `DEPEND` | `g7_rootdeps` |
+| 44 | `--update-if-installed` with a masked package: nothing planned, exit 0 | `g8_uii` |
+| 45 | `--resume --exclude` is ignored | `g8_resume` |
+| 46 | `--resume` replays the saved order, which may no longer build | `g8_resume` |
+| 47 | `--resume --pretend --verbose` shows no repository, USE or size | `g8_resume_repo` |
+| 48 | `--resume` keeps a package whose dependency now needs a USE flag nothing provides | `g8_resume` |
+| 49 | `--changed-slot` still takes a binary with the old SLOT (declared) | `g5_changedslot` |
+| 50 | `--exclude` is ignored by the sub-slot probe (declared) | `g9_probeopts` |
+
+Options Portuale refuses with a "not implemented" message: `--usepkg-exclude-live`,
+`--nobindeps`, `--verbose-missing-ebuilds`, `--autounmask-write`,
+`--autounmask-unrestricted-atoms`, `--ignore-soname-deps=n`.
+
+### Better or open
+
+- `--autounmask=n`: Portuale silently installs an older version; Portage fails.
+- Self blocker `!!<a-2` in `a-2`: Portage refuses the upgrade, Portuale upgrades.
+- A `@system` member with no ebuild under `@world`: Portuale only warns.
+- `--resume`: an installed dependency with a missing dependency is accepted.
+- A runtime self-dependency on an older version: Portage merges and leaves it
+  broken, Portuale does not upgrade.
+- A blocked newest version: Portuale takes an older one, Portage refuses (declared).
+
+Read in the code, not run: `--rebuild-if-new-slot=n` and complete mode; the
+`::repo` of a resumed package; two rules of the changed-dependency check.
+
+### Cost
+
+Agents: 822,000 tokens (157k, 154k, 159k, 192k, 160k).
