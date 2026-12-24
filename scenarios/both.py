@@ -62,7 +62,12 @@ def _portuale(p, args, root=None):
     q = subprocess.run([EMERGE, *args], capture_output=True, text=True, env=env, timeout=120)
     print("--- portuale: rc", q.returncode, args)
     print((q.stdout + q.stderr)[-4000:])
-    _RESULTS.append({"rc": q.returncode, "out": q.stdout + q.stderr})
+    _record(q.returncode, q.stdout + q.stderr)
+
+
+def _record(rc, out):
+    """Keep one result of Portuale for scenarios/run.py."""
+    _RESULTS.append({"rc": rc, "out": out})
     if os.environ.get("CMP_JSON"):
         with open(os.environ["CMP_JSON"], "w") as f:
             json.dump(_RESULTS, f)

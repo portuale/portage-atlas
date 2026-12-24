@@ -179,51 +179,60 @@ Agents: 822,000 tokens (157k, 154k, 159k, 192k, 160k).
 functions of `depgraph.py`: the 42 with a linked Portuale function and 6 or more
 forks that were left, and 20 with no link. Portage ran through
 `ResolverPlayground` only. All cases were rerun and both outputs read for every
-row below. `scenarios/run.py` checks rows 51-78; all are present. Not filed in
-Portuale's backlog; the agents found none of them already there.
+row below. `scenarios/run.py` checks rows 51-78; all are present.
+
+### Check by the Portuale session
+
+Reported by that session on 2026-12-24, not rerun here. It reran the rows with
+`/usr/bin/emerge` 3.0.84 and filed #1262-#1285 (portuale `54d19377f`). Nothing
+is fixed. Rows 58 and 78, 67 and 68, 71 and 72 share an entry. Row 55 is not
+filed: the temporary bootstrap build ignores other packages' `[flag]`
+dependencies on purpose, by a rule of Portuale's owner. It did not locate the
+declarations of rows 53, 63, 69, 71 and 73; row 69 leaves an installed consumer
+broken. Rows 59 and 72 are worded as it corrected them.
 
 ### Wrong or broken result
 
-| # | Difference | Case |
-|---|---|---|
-| 51 | `--usepkgonly` plans a binary built for another CHOST | `g10_chost` |
-| 52 | `--usepkg`: a new sub-slot plus the old binary of its consumer, no warning | `g11_slotbt newparent` |
-| 53 | The same stale binary with the child not installed: the old child is installed instead of rebuilding the parent (declared) | `g11_slotbt bins_bare` |
-| 54 | An ebuild with an empty `SLOT` is planned | `g10_invalid` |
-| 55 | The automatic cycle break builds against a partner that lacks the required USE flag; Portage refuses | `g13_bootdep need` |
-| 56 | The automatic cycle break lists an outside consumer before the cycle is built | `g13_bootdep top` |
-| 57 | `--quickpkg-direct=y` with another `ROOT` plans a merge into the running root | `g14_quickpkg` |
-| 58 | `--changed-deps` compares with the ebuild of another repository: needless rebuild and repository switch | `g13_cdrepo` |
-| 59 | The USE change it suggests breaks `REQUIRED_USE` | `g11_use requse` |
+| # | Difference | Case | Portuale backlog |
+|---|---|---|---|
+| 51 | `--usepkgonly` plans a binary built for another CHOST | `g10_chost` | #1262 |
+| 52 | `--usepkg`: a new sub-slot plus the old binary of its consumer, no warning | `g11_slotbt newparent` | #1263 |
+| 53 | The same stale binary with the child not installed: the old child is installed instead of rebuilding the parent (declared) | `g11_slotbt bins_bare` | #1264 |
+| 54 | An ebuild with an empty `SLOT` is planned | `g10_invalid` | #1265 |
+| 55 | The automatic cycle break builds against a partner that lacks the required USE flag; Portage refuses | `g13_bootdep need` | not filed |
+| 56 | The automatic cycle break lists an outside consumer before the cycle is built | `g13_bootdep top` | #1266 |
+| 57 | `--quickpkg-direct=y` with another `ROOT` plans a merge into the running root | `g14_quickpkg` | #1267 |
+| 58 | `--changed-deps` compares with the ebuild of another repository: needless rebuild and repository switch | `g13_cdrepo` | #1268 |
+| 59 | It suggests a USE change that breaks `REQUIRED_USE` and does not say so; Portage suggests it too, then names the constraint | `g11_use requse` | #1269 |
 
 ### Fails or misses work where Portage does not
 
-| # | Difference | Case |
-|---|---|---|
-| 60 | A malformed `REQUIRED_USE` in one version aborts `-uD @world` | `g10_requse_world` |
-| 61 | `--usepkgonly --use-ebuild-visibility=y` rejects every binary | `g10_ebvis2` |
-| 62 | `--depclean` refuses when the ebuild's `SLOT` differs from the installed one | `g10_slotfb_depclean` |
-| 63 | `-u <atom>` fails when the installed package has only masked ebuilds (code note) | `g13_reinst kw` |
-| 64 | A user set that nests `@system` fails: "set not found" | `g12_sets nested` |
-| 65 | `@module-rebuild`, `@live-rebuild` and other built-in sets fail as arguments; also seen on the real system | `g12_sets dynamic` |
-| 66 | `--deep=N`: a `virtual/` package counts as one more level, updates are missed | `g14_virtdepth` |
-| 67 | `-uD`: an installed `\|\|` provider gone from the tree is replaced by another | `g13_orvis gone` |
-| 68 | The same without `-u` | `g13_orvis_new gone` |
-| 69 | `--oneshot` on a package whose sub-slot moved: consumers are not rebuilt (declared) | `g12_probe norevbump` |
+| # | Difference | Case | Portuale backlog |
+|---|---|---|---|
+| 60 | A malformed `REQUIRED_USE` in one version aborts `-uD @world` | `g10_requse_world` | #1270 |
+| 61 | `--usepkgonly --use-ebuild-visibility=y` rejects every binary | `g10_ebvis2` | #1271 |
+| 62 | `--depclean` refuses when the ebuild's `SLOT` differs from the installed one | `g10_slotfb_depclean` | #1272 |
+| 63 | `-u <atom>` fails when the installed package has only masked ebuilds (code note) | `g13_reinst kw` | #1273 |
+| 64 | A user set that nests `@system` fails: "set not found" | `g12_sets nested` | #1274 |
+| 65 | `@module-rebuild`, `@live-rebuild` and other built-in sets fail as arguments; also seen on the real system | `g12_sets dynamic` | #1275 |
+| 66 | `--deep=N`: a `virtual/` package counts as one more level, updates are missed | `g14_virtdepth` | #1276 |
+| 67 | `-uD`: an installed `\|\|` provider gone from the tree is replaced by another | `g13_orvis gone` | #1277 |
+| 68 | The same without `-u` | `g13_orvis_new gone` | #1277 |
+| 69 | `--oneshot` on a package whose sub-slot moved: consumers are not rebuilt (declared) | `g12_probe norevbump` | #1278 |
 
 ### Missing or wrong information
 
-| # | Difference | Case |
-|---|---|---|
-| 70 | No "updates are masked by LICENSE changes" notice | `g12_license` |
-| 71 | An installed license-masked package is not listed (declared) | `g14_instmask_dep` |
-| 72 | A `package.mask`ed world package is reported without the reason | `g14_instmask` |
-| 73 | The `package.provided` warning says `args` for a world entry and gives no fix (declared) | `g14_provided` |
-| 74 | A binary ignored for changed dependencies gets no notice | `g14_binchdeps` |
-| 75 | A malformed `LICENSE` is reported as a license mask, without the error | `g10_invalid` |
-| 76 | A binary without an ebuild: the reason "ebuild not available" is lost | `g10_ebvis` |
-| 77 | `--nodeps`: no "update skipped" warning | `g12_nodeps` |
-| 78 | `--changed-deps-report=y` names a package from another repository that did not change | `g13_cdrepo` |
+| # | Difference | Case | Portuale backlog |
+|---|---|---|---|
+| 70 | No "updates are masked by LICENSE changes" notice | `g12_license` | #1279 |
+| 71 | An installed license-masked package is not listed (declared) | `g14_instmask_dep` | #1280 |
+| 72 | The "installed packages are masked" block is missing for a `package.mask`ed world package | `g14_instmask` | #1280 |
+| 73 | The `package.provided` warning says `args` for a world entry and gives no fix (declared) | `g14_provided` | #1281 |
+| 74 | A binary ignored for changed dependencies gets no notice | `g14_binchdeps` | #1282 |
+| 75 | A malformed `LICENSE` is reported as a license mask, without the error | `g10_invalid` | #1283 |
+| 76 | A binary without an ebuild: the reason "ebuild not available" is lost | `g10_ebvis` | #1284 |
+| 77 | `--nodeps`: no "update skipped" warning | `g12_nodeps` | #1285 |
+| 78 | `--changed-deps-report=y` names a package from another repository that did not change | `g13_cdrepo` | #1268 |
 
 ### Better, open or not run
 
@@ -240,3 +249,88 @@ Portuale's backlog; the agents found none of them already there.
 ### Cost
 
 Agents: 899,000 tokens (144k, 204k, 194k, 201k, 155k).
+
+## Fourth round: configuration, profiles, atoms and USE
+
+2026-12-24. Portage `327efffc9`, Portuale `55bcd2799`. The 29 linked
+functions of `dep/`, `dep_check.py` and `package/ebuild/config*.py`. All cases
+were rerun against the pinned Portage and both outputs read for every row below.
+`scenarios/run.py` checks rows 79-113; all are present. None was found filed in
+Portuale's backlog. Nothing here has been checked by the Portuale session yet.
+
+### Pure functions: equal on real input
+
+`scenarios/fuzz.py` fed both programs the metadata of the 33,484 ebuilds of the
+local tree, and seeded mutations of it. No difference in version comparison and
+validation (197,614 inputs), atom parsing, matching and ordering (219,354),
+`use_reduce` (178,416) or `REQUIRED_USE` reduction (8,748). `REQUIRED_USE`
+checking differs in 70 of 11,286, all on the empty group `( )`, which only the
+mutations contain (declared by Portuale).
+
+`scenarios/hostuse.py` compared the USE flags both show for one ebuild of every
+visible package, on the real configuration: 19,164 packages, no difference.
+
+The differences below all need input the local system does not have.
+
+### Wrong or broken result
+
+| # | Difference | Case |
+|---|---|---|
+| 79 | A `\|\|` nested in an arm ranks that arm as unavailable: another arm is merged | `g15_orbatch` |
+| 80 | The same: `--depclean` selects the two installed packages Portage keeps (`-uD @world` also adds the other arm) | `g15_depclean`, `g15_world` |
+| 81 | A `virtual/` arm is not expanded and counts as installed: a new provider is pulled although another arm is installed | `g15_orbatch` |
+| 82 | A `package.provided` arm does not satisfy its group | `g15_provided` |
+| 83 | A profile parent reached twice is applied once: other global USE and variables | `g16_parents` |
+| 84 | A profile `package.mask` `-atom` removes the repository's mask, and the package is merged; Portage keeps it masked (PMS not checked) | `g16_formats2` |
+| 85 | `export VAR=...` lines in `make.conf` and in env files are ignored | `g16_incr`, `g16_penv` |
+| 86 | `USE_EXPAND` variables from `package.env` or `env.d` enable no flag | `g16_penv` |
+| 87 | With `USE="-* ..."` in the environment, its `VIDEO_CARDS` is dropped | `g16_incr` |
+| 88 | `package.use` and `package.env` apply in line order, not by atom specificity (declared) | `g16_order` |
+| 89 | `env.d` variables are missing from the phase environment | `g16_env 9` |
+| 90 | EAPI 9 still exports `D`, `ED`, `ROOT`, `USE` and others | `g16_env 9` |
+| 91 | EAPI 5 has no `PORTDIR` and `ECLASSDIR` in phases | `g16_env 5` |
+| 92 | `${EROOT}` and `${PORTDIR}` in `make.conf` expand to nothing | `g16_incr` |
+| 93 | A syntax error or a missing `source` file in `make.conf` is accepted; Portage aborts | `g16_validate` |
+
+### Fails or misses work where Portage does not
+
+| # | Difference | Case |
+|---|---|---|
+| 94 | `--usepkg`, `--usepkgonly`: the `\|\|` arm is chosen on the ebuilds, one without a binary | `g15_binarm` |
+| 95 | A virtual arm whose dependency needs a masked flag or package is chosen | `g15_virtarm` |
+| 96 | `--depclean` refuses over an installed virtual arm with a missing dependency | `g15_depclean` |
+| 97 | Two `\|\|` groups sharing a package: the common one is not preferred, fails when the two arms block | `g15_overlap` |
+| 98 | A downgrade arm ties with a nonexistent one; Portage downgrades | `g15_demoted` |
+| 99 | `--onlydeps` of a package whose `\|\|` names an older version of itself plans nothing | `g15_orbatch3` |
+| 100 | `ACCEPT_LICENSE` in `make.conf` replaces the profile's value: a profile `* -@EULA` is lost (declared) | `g16_lic_stack` |
+| 101 | `ACCEPT_LICENSE` from the environment replaces instead of adding (declared) | `g16_lic` |
+| 102 | `ACCEPT_LICENSE` in a `package.env` file is ignored | `g16_lic` |
+| 103 | `-interactive` or `-bindist` alone refuses every `PROPERTIES` or `RESTRICT` token (declared) | `g16_restrict_stack` |
+| 104 | A comment after a `parent` line makes every command fail | `g16_parents` |
+
+### Missing or wrong information
+
+| # | Difference | Case |
+|---|---|---|
+| 105 | A `use.masked` arm after a missing one: the error names the missing package instead | `g15_orbatch2` |
+| 106 | An empty profile `parent` file is accepted | `g16_parents` |
+| 107 | The `RESTRICT` and `PROPERTIES` mask reasons omit the refused token | `g16_lic` |
+| 108 | No warning for an undefined or circular license group | `g16_lic` |
+| 109 | No `INVALID ACCEPT_KEYWORDS` warning | `g16_validate` |
+| 110 | No warning for an invalid `BINPKG_FORMAT` or `BINPKG_COMPRESS` | `g16_validate` |
+| 111 | No warning when `make.profile` is missing | `g16_validate` |
+| 112 | No warning for a `package.env` line naming a missing file | `g16_penv` |
+| 113 | `portageq envvar` prints the last raw value of incremental variables | `g16_vars` |
+
+### Better, open or not run
+
+- Several range atoms for one package in `package.use`: Portage takes the closest
+  version, Portuale the last line (declared, #959 closed).
+- `USE_ORDER` set in `make.conf` is ignored.
+- Read in the code, not run: binding a `:=` atom ignores its USE dependencies
+  when choosing the installed slot; no "`SYSROOT` must be `/`" check.
+- EAPI 10 environment: not compared.
+
+### Cost
+
+Agents: 402,000 tokens (190k, 212k).

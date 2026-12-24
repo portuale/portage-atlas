@@ -1,0 +1,35 @@
+import sys
+from g16_lib import *
+def E(**kw): return {"dev-libs/a-1": {"EAPI": "8", **kw}}
+def shared(label, eb, files, extra={}):
+    print("#####", label)
+    p = setup(ebuilds=eb, files={"@P/make.defaults": 'ARCH="x86"\nACCEPT_KEYWORDS="x86"', **files})
+    reload_with(p, extra)
+    pretend(p, ["dev-libs/a"], extra=extra)
+    p.cleanup()
+C = "etc/portage/make.conf"
+G = "@R/profiles/license_groups"
+L = E(LICENSE="MIT", IUSE="x")
+shared("group cycle", L, {G: "A @B\nB @A MIT", C: 'ACCEPT_LICENSE="-* @A"'})
+shared("group missing", L, {C: 'ACCEPT_LICENSE="-* @NOPE MIT"'})
+shared("user license_groups", L, {"etc/portage/license_groups": "MINE MIT", C: 'ACCEPT_LICENSE="-* @MINE"'})
+shared("negated group", E(LICENSE="MIT"), {G: "A MIT", C: 'ACCEPT_LICENSE="* -@A"'})
+shared("package.license -*", E(LICENSE="MIT"), {"etc/portage/package.license": "dev-libs/a -*", C: 'ACCEPT_LICENSE="*"'})
+shared("profile package.license", E(LICENSE="MIT"), {"@P/package.license": "dev-libs/a MIT", C: 'ACCEPT_LICENSE="-*"'})
+shared("env ACCEPT_LICENSE", E(LICENSE="MIT"), {C: 'ACCEPT_LICENSE="-* MIT"'}, {"ACCEPT_LICENSE": "OTHER"})
+shared("env.d ACCEPT_LICENSE", E(LICENSE="MIT"), {"etc/profile.env": 'export ACCEPT_LICENSE="-MIT"'})
+shared("package.env ACCEPT_LICENSE", E(LICENSE="MIT"), {"etc/portage/env/e": 'ACCEPT_LICENSE="-* MIT"', "etc/portage/package.env": "dev-libs/a e", C: 'ACCEPT_LICENSE="-*"'})
+shared("package.env ACCEPT_KEYWORDS", E(KEYWORDS="~x86"), {"etc/portage/env/e": 'ACCEPT_KEYWORDS="~x86"', "etc/portage/package.env": "dev-libs/a e"})
+shared("package.env ACCEPT_RESTRICT", E(RESTRICT="bindist"), {"etc/portage/env/e": 'ACCEPT_RESTRICT="-bindist"', "etc/portage/package.env": "dev-libs/a e"})
+shared("RESTRICT refused", E(RESTRICT="bindist"), {C: 'ACCEPT_RESTRICT="* -bindist"'})
+shared("PROPERTIES refused", E(PROPERTIES="interactive"), {C: 'ACCEPT_PROPERTIES="* -interactive"'})
+shared("package.accept_restrict", E(RESTRICT="bindist"), {C: 'ACCEPT_RESTRICT="* -bindist"', "etc/portage/package.accept_restrict": "dev-libs/a bindist"})
+shared("conditional license", E(LICENSE="x? ( EVIL ) MIT", IUSE="x"), {C: 'ACCEPT_LICENSE="-* MIT"\nUSE="x"'})
+shared("accept_keywords bare entry", E(KEYWORDS="~x86"), {"etc/portage/package.accept_keywords": "dev-libs/a"})
+shared("accept_keywords **", E(KEYWORDS=""), {"etc/portage/package.accept_keywords": "dev-libs/a **"})
+shared("accept_keywords ~*", E(KEYWORDS="~arm"), {"etc/portage/package.accept_keywords": "dev-libs/a ~*"})
+shared("accept_keywords *", E(KEYWORDS="arm"), {"etc/portage/package.accept_keywords": "dev-libs/a *"})
+shared("accept_keywords -x86", E(KEYWORDS="x86"), {"etc/portage/package.accept_keywords": "dev-libs/a -x86"})
+shared("legacy package.keywords", E(KEYWORDS="~x86"), {"etc/portage/package.keywords": "dev-libs/a ~x86"})
+shared("profile package.accept_keywords", E(KEYWORDS="~x86"), {"@P/package.accept_keywords": "dev-libs/a ~x86"})
+shared("profile package.keywords", E(KEYWORDS="x86"), {"@P/package.keywords": "dev-libs/a -x86 ~x86"})
