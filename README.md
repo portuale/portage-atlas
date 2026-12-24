@@ -77,3 +77,11 @@ Calls are matched by name. Forks written inside macro bodies are not seen, and R
 GNU General Public License version 2, as Portage (`LICENSE`). The cards quote Portage's code, comments, docstrings and
 commit messages. They also quote Gentoo bug comments and the Package Manager Specification: those quotations stay
 under their authors' own terms.
+
+## Scenarios: Portage and Portuale side by side
+
+`scenarios/cases/` run the same case with both programs
+(`reports/portuale-compare-pilot.md` says what they found). `PATH-TO-emerge` is
+a link named `emerge` to a built `portuale` binary.
+
+    python -B scenarios/run.py PATH-TO-emerge
