@@ -266,7 +266,7 @@ CHECKS = {
     170: ("g21_bad", 5, says("not an xpak"), False),
     171: ("g22_tamper2", 0, fails, False),
     172: ("g21_binhostvar", 1, says("appears unsigned"), False),
-    173: ("g22_binhost", 5, fails, False),
+    173: ("g22_binhost_control", 1, fails, False),
     174: ("g23_test", 7, fails, False),
     175: ("g23_metafail", 2, silent_about("depend phase"), True),
     176: ("g22_fetch2", 1, says("saved [512000/512000]"), True),

@@ -489,7 +489,7 @@ binary, reinstall, upgrade and unmerge in the scenarios tried.
 | 170 | One unindexed, malformed `.tbz2` or `.xpak` in `PKGDIR` makes every `--usepkg` run fail | `g21_bad`, `g22_badfile` |
 | 171 | A truncated gpkg, or one without `Manifest`, is planned and fails at merge; Portage builds from the ebuild | `g22_tamper2` |
 | 172 | `PORTAGE_BINHOST` hosts default to `verify-signature = true`: unsigned gpkg that Portage installs are refused | `g21_binhostvar`, `g22_binhost` |
-| 173 | xpak packages from a `PORTAGE_BINHOST`-only host are not offered | `g22_binhost` |
+| 173 | xpak packages from a `PORTAGE_BINHOST`-only host are not offered, even with `binpkg-ignore-signature` | `g22_binhost_control` |
 | 174 | `FEATURES=test-fail-continue` is ignored | `g23_test` |
 | 175 | A failure in the depend phase is silent: `-u` and `-pu @world` exit 0 without a word | `g23_metafail` |
 | 176 | A dropped or partial download is not kept: the next run starts from zero | `g22_fetch2` |
