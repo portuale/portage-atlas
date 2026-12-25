@@ -558,8 +558,16 @@ decided to keep it. Nothing from the "Better, open or not run" list was filed.
 `emerge` actions and search, the scheduler and its logs, what the plan prints, and the programs in `bin/`.
 Four Sonnet agents took 75 pairs with a Portuale counterpart and checked 75 Portage functions without one,
 against Portuale `40829fb95` (about 830k agent tokens). The cases are `g25_` to `g28_`; all were rerun here,
-and `scenarios/run.py` checks rows 191-235. Not yet sent to the Portuale session; the backlog was searched by
+and `scenarios/run.py` checks rows 191-235 (223 is withdrawn). The backlog was searched by
 keyword only. Whether a difference is declared was taken from the agents, who read the code notes.
+
+### Check by the Portuale session
+
+As that session reports: filed in portuale `53f211dcc` (branch `backlog/open-1222`, not pushed); the
+numbers are in `scenarios/backlog.tsv`, and all 45 rows read "present" on `40829fb95`. Row 227 joined
+#1391. Not filed: 195 (owner ruling), 199 (owner rule), 223. It also reports that Portage's `etc-update`
+crashed with a `SyntaxError` in this harness, so that half of row 197 is not compared (confirmed here
+and removed), and that the code note on row 192 gives a wrong reason.
 
 ### Destroys, or leaves wrong files and records
 
@@ -569,16 +577,16 @@ keyword only. Whether a difference is declared was taken from the agents, who re
 | 192 | `--jobs` without `--keep-going`: one failed build kills the builds already running; good packages are not installed and nothing says so | `g26_keepgoing` |
 | 193 | `emerge --config --pretend` runs `pkg_config` and changes ROOT; Portage refuses (declared, with a wrong reason) | `g25_config` |
 | 194 | Thick Manifest, second package tampered: the first one is installed and recorded in world before the failure; Portage installs nothing | `g26_pretend` |
-| 195 | The automatic cycle break builds a package with `USE=""` against its `REQUIRED_USE` | `g27_bootstrap_requse` |
+| 195 | The automatic cycle break builds a package with `USE=""` against its `REQUIRED_USE` (declared: Portuale's owner ruled that the temporary build need not satisfy it) | `g27_bootstrap_requse` |
 | 196 | `dispatch-conf` with `replace-wscomments=yes` merges an indentation-only change of a YAML file | `g28_dispatch` |
-| 197 | `dispatch-conf` and `etc-update` ignore `CONFIG_PROTECT` from make.conf: a pending update stays (declared) | `g28_dispatch` |
+| 197 | `dispatch-conf` ignores `CONFIG_PROTECT` from make.conf: a pending update stays (declared) | `g28_dispatch` |
 | 198 | The config archive is 0755 (Portage 0700): copies from 0700 directories are reachable by every user (declared) | `g28_dispatch` |
 
 ### Fails or does less where Portage works
 
 | # | Difference | Case |
 |---|---|---|
-| 199 | An EAPI 5 ebuild that calls `dohtml` cannot be installed | `g28_bin` |
+| 199 | An EAPI 5 ebuild that calls `dohtml` cannot be installed (not filed: Portuale's owner leaves it out of scope) | `g28_bin` |
 | 200 | `--keep-going y`, `--jobs y`, `--root-deps rdeps`, `-av n` read the value as a package, also from `EMERGE_DEFAULT_OPTS` | `g25_optarg` |
 | 201 | `--keep-going=y` and `=n` are refused as not implemented | `g25_eqy` |
 | 202 | Abbreviated long options (`--pret`) and `-D2` are rejected | `g25_args` |
@@ -612,16 +620,16 @@ keyword only. Whether a difference is declared was taken from the agents, who re
 | 220 | Search marks `[ Masked ]` from amd64 keywords only: package.mask, testing and licence masks look available (declared) | `g25_search_amd64` |
 | 221 | Search reports a masked version as the latest available (declared) | `g25_search_amd64` |
 | 222 | `--search @category/` finds nothing | `g25_search` |
-| 223 | `--info` leaves the arch flag out of `USE` | `g25_info` |
+| 223 | Withdrawn: the missing arch flag in `--info` came from the test profile, which lacked `USE_EXPAND_UNPREFIXED`; with it the two print the same | `g25_info` |
 | 224 | `--list-sets` lacks `nginx-modules-rebuild` and `ocaml-rebuild` | `g25_pretendact` |
-| 225 | `--depclean --ask` answered no prints "Number removed" | `g25_askno` |
+| 225 | `--depclean --ask` answered no prints "Number removed" | `g25_ask` |
 | 226 | `emerge --config name:slot` finds no package and exits 0 | `g25_askno` |
 | 227 | A failed `pkg_config` is reported with an empty repository (`pkg::`) | `g25_ask` |
 | 228 | `PORTAGE_NICENESS`, `PORTAGE_IONICE_COMMAND` and `PORTAGE_SCHEDULING_POLICY` in make.conf are ignored | `g25_sched` |
 | 229 | No `emerge.log`: genlop, qlop and history or time estimates see nothing | `g26_log` |
 | 230 | `--resume` builds no binary package, with `FEATURES=buildpkg` or `--buildpkg` | `g26_resume_buildpkg` |
 | 231 | The resume list keeps no `--jobs`, `--keep-going` or `--buildpkg`: a resumed `-j3` run is serial | `g26_resume3` |
-| 232 | A `pkg_preinst` failure says "Failed to emerge" and the ERROR line is printed twice | `g26_pretend` |
+| 232 | A `pkg_preinst` failure says "Failed to emerge" | `g26_pretend` |
 | 233 | `--jobs` with a failed dependency prints `emerge: emerge:` | `g26_resume3` |
 | 234 | `portageq pquery` ignores a USE dependency | `g28_portageq` |
 | 235 | `portageq pquery --help` is an invalid atom; `--help` gives no arguments | `g28_portageq` |
