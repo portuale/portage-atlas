@@ -550,5 +550,5 @@ As that session reports: rows 154-190 are filed as #1359-#1395, in order (row +
 1205), none rejected, none fixed (commit `72bb25dc1` on its branch
 `backlog/open-1222`, not merged or pushed). All 37 read "present" on a binary
 built from that branch; rows 16, 19, 24, 25 and 38 still read "gone". No open
-duplicate was found. Row 172 (#1372) is a documented safety choice and waits for
-the owner's decision. Nothing from the "Better, open or not run" list was filed.
+duplicate was found. Row 172 (#1377) is a documented safety choice: the owner
+decided to keep it. Nothing from the "Better, open or not run" list was filed.
