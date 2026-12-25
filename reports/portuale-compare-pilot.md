@@ -454,8 +454,7 @@ and Manifest, phase orchestration, the shell phase code and its helpers.
 
 The beds are those of the fifth round, with a local HTTP server for binhosts and
 mirrors. The cases behind rows 154-190 were rerun here; `scenarios/run.py` checks
-the rows. None was found filed in Portuale's backlog. Nothing here has been
-checked by the Portuale session yet. Missing files at `quickpkg` time, found
+the rows. None was found filed in Portuale's backlog. Missing files at `quickpkg` time, found
 again, are rows 140 and 142.
 
 `ebuild manifest` output was byte-identical, gpkg and xpak packages built by one
@@ -544,3 +543,12 @@ binary, reinstall, upgrade and unmerge in the scenarios tried.
 ### Cost
 
 Agents: 983,000 tokens (254k, 259k, 210k, 260k).
+
+### Check by the Portuale session
+
+As that session reports: rows 154-190 are filed as #1359-#1395, in order (row +
+1205), none rejected, none fixed (commit `72bb25dc1` on its branch
+`backlog/open-1222`, not merged or pushed). All 37 read "present" on a binary
+built from that branch; rows 16, 19, 24, 25 and 38 still read "gone". No open
+duplicate was found. Row 172 (#1372) is a documented safety choice and waits for
+the owner's decision. Nothing from the "Better, open or not run" list was filed.
