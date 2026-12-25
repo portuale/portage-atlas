@@ -8,7 +8,7 @@ the host's installed-package database is hidden; each side keeps its own /var/tm
 files (type, mode, content), the installed-package database and /var/lib/portage.
 CMP_JSON names a file that receives both sides of every step.
 """
-import bz2, hashlib, json, os, re, shutil, stat, subprocess, tempfile
+import bz2, hashlib, json, os, re, shlex, shutil, stat, subprocess, tempfile
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ATLAS = os.path.dirname(_HERE)
@@ -155,7 +155,7 @@ def merge_case(label, steps, ebuilds, make_conf="", config={}, show=()):
                 step(s.root)
             continue
         argv = step if step[0] in ("ebuild", "portageq") else ["emerge", *step]
-        print(f"=== step {n}: {' '.join(argv)}")
+        print(f"=== step {n} [run {len(_RESULTS)}] {shlex.join(argv)}")
         results = []
         for s in sides:
             rc, out = s.run(argv)

@@ -52,7 +52,7 @@ def run(eapi, extra={}, files={}, confextra="", pvr="1"):
     e["PORTAGE_TMPDIR"] = __import__("tempfile").mkdtemp(prefix="ptmp_g16_", dir=_T)
     r = subprocess.run([os.path.join(BIN, "ebuild"), path, "setup"], capture_output=True, text=True, env=e, timeout=90)
     out["portuale"] = r.stdout + r.stderr
-    _record(r.returncode, out["portuale"])
+    _record(r.returncode, out["portuale"], ["ebuild", path, "setup"])
     parsed = {}
     for who, t in out.items():
         t = t.replace(p.eroot.rstrip("/"), "R").replace(e["PORTAGE_TMPDIR"], "PT").replace("R/var/tmp", "PT")

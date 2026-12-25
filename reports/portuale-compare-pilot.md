@@ -552,3 +552,91 @@ As that session reports: rows 154-190 are filed as #1359-#1395, in order (row +
 built from that branch; rows 16, 19, 24, 25 and 38 still read "gone". No open
 duplicate was found. Row 172 (#1377) is a documented safety choice: the owner
 decided to keep it. Nothing from the "Better, open or not run" list was filed.
+
+## Seventh round: commands
+
+`emerge` actions and search, the scheduler and its logs, what the plan prints, and the programs in `bin/`.
+Four Sonnet agents took 75 pairs with a Portuale counterpart and checked 75 Portage functions without one,
+against Portuale `40829fb95` (about 830k agent tokens). The cases are `g25_` to `g28_`; all were rerun here,
+and `scenarios/run.py` checks rows 191-235. Not yet sent to the Portuale session; the backlog was searched by
+keyword only. Whether a difference is declared was taken from the agents, who read the code notes.
+
+### Destroys, or leaves wrong files and records
+
+| # | Difference | Case |
+|---|---|---|
+| 191 | `=cpv` requests for two slots of a package record the bare name in world: the next `--depclean` removes a slot the user asked for (declared) | `g25_worldslot` |
+| 192 | `--jobs` without `--keep-going`: one failed build kills the builds already running; good packages are not installed and nothing says so | `g26_keepgoing` |
+| 193 | `emerge --config --pretend` runs `pkg_config` and changes ROOT; Portage refuses (declared, with a wrong reason) | `g25_config` |
+| 194 | Thick Manifest, second package tampered: the first one is installed and recorded in world before the failure; Portage installs nothing | `g26_pretend` |
+| 195 | The automatic cycle break builds a package with `USE=""` against its `REQUIRED_USE` | `g27_bootstrap_requse` |
+| 196 | `dispatch-conf` with `replace-wscomments=yes` merges an indentation-only change of a YAML file | `g28_dispatch` |
+| 197 | `dispatch-conf` and `etc-update` ignore `CONFIG_PROTECT` from make.conf: a pending update stays (declared) | `g28_dispatch` |
+| 198 | The config archive is 0755 (Portage 0700): copies from 0700 directories are reachable by every user (declared) | `g28_dispatch` |
+
+### Fails or does less where Portage works
+
+| # | Difference | Case |
+|---|---|---|
+| 199 | An EAPI 5 ebuild that calls `dohtml` cannot be installed | `g28_bin` |
+| 200 | `--keep-going y`, `--jobs y`, `--root-deps rdeps`, `-av n` read the value as a package, also from `EMERGE_DEFAULT_OPTS` | `g25_optarg` |
+| 201 | `--keep-going=y` and `=n` are refused as not implemented | `g25_eqy` |
+| 202 | Abbreviated long options (`--pret`) and `-D2` are rejected | `g25_args` |
+| 203 | `--deselect 'dev-libs/*'` is an invalid atom | `g25_removal` |
+| 204 | `--keep-going`: a `pkg_pretend` failure still stops the whole run | `g26_pretend` |
+| 205 | `--resume --keep-going` ignores `--keep-going` | `g26_resume2` |
+| 206 | `emaint --check cleanconfmem` and `all` fail on the empty file both programs write after an install | `g28_emaint` |
+| 207 | `portageq best_visible` and `match` reject a name without category | `g28_portageq` |
+| 208 | In another ROOT `sys-apps/portage` is never removed, yet counted in "Number to remove" | `g25_depclean` |
+| 209 | `conf-update.d` hooks are never run | `g28_dispatch` |
+| 210 | `dispatch-conf FILE` finds nothing (declared) | `g28_dispatch` |
+| 211 | `dispatch-conf` exits 1 with nothing pending (declared) | `g28_dispatch` |
+
+### What the plan and its problems say
+
+| # | Difference | Case |
+|---|---|---|
+| 212 | An installed parent needs `l[-x]`, a new one `l[x]`: "no ebuilds to satisfy", and the installed parent is not named | `g27_solver2` |
+| 213 | The plan shows `USE="x -z"` while asking to enable `z x` | `g27_plan_use` |
+| 214 | Autounmask also asks for a USE change that nothing needs (`=dev-libs/l-1 x`) | `g27_solve` |
+| 215 | `\|\| ( masked cyclic )`: only the mask is reported, not the cycle or the other arm | `g27_cycle` |
+| 216 | In a version-and-USE conflict the installed parent's `[-x]` is not printed | `g27_solver2` |
+| 217 | A failing `:=` plan shows the installed instance as `rS`, in a new slot | `g27_solve` |
+| 218 | `-p` does not print the fetch instructions of a fetch-restricted package | `g27_nofetch` |
+| 219 | `-pq --columns` prints full `[ebuild ]` rows | `g27_list` |
+
+### Missing or wrong information
+
+| # | Difference | Case |
+|---|---|---|
+| 220 | Search marks `[ Masked ]` from amd64 keywords only: package.mask, testing and licence masks look available (declared) | `g25_search_amd64` |
+| 221 | Search reports a masked version as the latest available (declared) | `g25_search_amd64` |
+| 222 | `--search @category/` finds nothing | `g25_search` |
+| 223 | `--info` leaves the arch flag out of `USE` | `g25_info` |
+| 224 | `--list-sets` lacks `nginx-modules-rebuild` and `ocaml-rebuild` | `g25_pretendact` |
+| 225 | `--depclean --ask` answered no prints "Number removed" | `g25_askno` |
+| 226 | `emerge --config name:slot` finds no package and exits 0 | `g25_askno` |
+| 227 | A failed `pkg_config` is reported with an empty repository (`pkg::`) | `g25_ask` |
+| 228 | `PORTAGE_NICENESS`, `PORTAGE_IONICE_COMMAND` and `PORTAGE_SCHEDULING_POLICY` in make.conf are ignored | `g25_sched` |
+| 229 | No `emerge.log`: genlop, qlop and history or time estimates see nothing | `g26_log` |
+| 230 | `--resume` builds no binary package, with `FEATURES=buildpkg` or `--buildpkg` | `g26_resume_buildpkg` |
+| 231 | The resume list keeps no `--jobs`, `--keep-going` or `--buildpkg`: a resumed `-j3` run is serial | `g26_resume3` |
+| 232 | A `pkg_preinst` failure says "Failed to emerge" and the ERROR line is printed twice | `g26_pretend` |
+| 233 | `--jobs` with a failed dependency prints `emerge: emerge:` | `g26_resume3` |
+| 234 | `portageq pquery` ignores a USE dependency | `g28_portageq` |
+| 235 | `portageq pquery --help` is an invalid atom; `--help` gives no arguments | `g28_portageq` |
+
+### Better, open or not run
+
+- Open (declared, refused with a message): `--autounmask-write`, `--select`, `--alert`, `--root`,
+  `--config-root`, `--sysroot`, `--usepkg-exclude-live`, `--quiet-repo-display`,
+  `--jobs-tmpdir-require-free-gb` and other options.
+- Open: the `>>> Jobs:` line has no load average; search shows no size; `--tree` indents differently below
+  installed packages; `--depclean @selected` words the refusal differently; `emaint` lacks `movebin`,
+  `moveinst`, `revisions`, `vdb` and `--version`; no `glsa-check`, `egencache`, `regenworld`,
+  `fixpackages`, `archive-conf`, `clean_locks`, `emerge-webrsync` or `gpkg-sign`; `--sync` goes to
+  `emaint sync` (not compared).
+- Better: `--search '%('` and `pquery --repo` with an unknown name give a message, not a traceback.
+- Not run: signals, interactive packages under `--jobs`, parallel fetch, self-update of `sys-apps/portage`,
+  the slot-collision suggestions, soname conflicts, interactive `dispatch-conf`, `etc-update` against
+  Portage, package sync, news and global updates at start.

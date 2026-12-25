@@ -1,14 +1,17 @@
 """Run the scenarios and say which differences found by the comparison are still there.
 
-    python -B scenarios/run.py [--rows 167,173,154-160] [PATH-TO-emerge]
+    python -B scenarios/run.py [--rows 167,173,154-160] [--backlog 1377,1286-1290] [PATH-TO-emerge]
 
-Without --rows every row is checked, which takes over ten minutes. The numbers are the rows of reports/portuale-compare-pilot.md. "present": Portuale still
+Without --rows or --backlog every row is checked, which takes over ten minutes. --rows takes rows of
+reports/portuale-compare-pilot.md, --backlog Portuale's numbers for them (scenarios/backlog.tsv).
+Each line names the case's log and the command; in the log, "[run N]" marks that command. "present": Portuale still
 behaves as reported. "gone": it no longer does (read the run before calling it fixed).
 "unclear": the run failed where the check needs a plan.
 """
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -22,6 +25,7 @@ with open(os.path.join(ROOT, "atlas", "build.py")) as f:
 class Run:
     def __init__(self, raw):
         # A real merge records both sides and the files of each ROOT: the checks read Portuale's.
+        self.cmd = shlex.join(raw["argv"]) if "argv" in raw else raw.get("cmd", "")
         raw = raw.get("portuale", raw)
         self.files = raw.get("files", {})
         self.ok, self.out = raw["rc"] == 0, raw["out"]
@@ -284,24 +288,89 @@ CHECKS = {
     188: ("g21_idx", 9, says("Size of downloads: 10 KiB"), True),
     189: ("g21_select", 20, silent_about("masked"), False),
     190: ("g23_env", 4, lambda r: r.files["/var/db/pkg/dev-libs/a-1/a-1.ebuild"].startswith("file 0o600"), True),
+    191: ("g25_worldslot", 0, lambda r: r.files['/var/lib/portage/world'].endswith("'dev-libs/c\\n'"), True),
+    192: ("g26_keepgoing", 7, lambda r: not r.ok and '/usr/share/a/x' not in r.files, False),
+    193: ("g25_config", 1, says('Configuring pkg'), True),
+    194: ("g26_pretend", 2, lambda r: not r.ok and '/usr/share/a/x' in r.files, False),
+    195: ("g27_bootstrap_requse", 1, says('BUILD a USE=[]'), True),
+    196: ("g28_dispatch", 7, file_says('/etc/y.yaml', 'b: 1\\nc: 2'), True),
+    197: ("g28_dispatch", 0, has_path('/usr/share/conf/._cfg0000_a'), False),
+    198: ("g28_dispatch", 6, is_dir('/etc/config-archive/etc/private', '0o755'), True),
+    199: ("g28_bin", 0, says('no native helper for'), False),
+    200: ("g25_optarg", 58, says('no ebuilds to satisfy "y"'), False),
+    201: ("g25_eqy", 58, says('not yet implemented'), False),
+    202: ("g25_args", 15, says('unrecognized arguments'), False),
+    203: ("g25_removal", 16, says('invalid atom'), False),
+    204: ("g26_pretend", 1, lambda r: not r.ok and '/usr/share/a/x' not in r.files, False),
+    205: ("g26_resume2", 6, says('failed packages already reported'), False),
+    206: ("g28_emaint", 1, says('invalid JSON'), False),
+    207: ("g28_portageq", 1, says("Invalid atom: 'a'"), False),
+    208: ("g25_depclean", 8, says('Not unmerging package sys-apps/portage'), False),
+    209: ("g28_dispatch", 5, lacks_path('/hooklog'), True),
+    210: ("g28_dispatch", 4, fails, False),
+    211: ("g28_dispatch", 3, fails, False),
+    212: ("g27_solver2", 1, lambda r: 'dev-libs/l[x]' in r.out and 'installed in' not in r.out, False),
+    213: ("g27_plan_use", 1, says('USE="x -z"'), False),
+    214: ("g27_solve", 0, says('=dev-libs/l-1 x'), False),
+    215: ("g27_cycle", 6, lambda r: 'have been masked' in r.out and 'circular' not in r.out, False),
+    216: ("g27_solver2", 7, says('<dev-libs/l-2 required by'), False),
+    217: ("g27_solve", 12, says('rS'), False),
+    218: ("g27_nofetch", 0, silent_about('Fetch instructions'), True),
+    219: ("g27_list", 7, says('[ebuild '), True),
+    220: ("g25_search_amd64", 0, says('*  dev-libs/pmasked\n'), True),
+    221: ("g25_search_amd64", 0, says('new testing'), True),
+    222: ("g25_search", 6, says('Applications found : 0'), True),
+    223: ("g25_info", 1, says('\nUSE="foo"\n'), True),
+    224: ("g25_pretendact", 5, lambda r: 'module-rebuild' in r.out and 'ocaml-rebuild' not in r.out, True),
+    225: ("g25_askno", 1, says('Number removed:'), False),
+    226: ("g25_askno", 4, says('No packages found'), True),
+    227: ("g25_ask", 20, says("dev-libs/bad-1::'"), False),
+    228: ("g25_sched", 0, says('NICE=0 IO=none'), True),
+    229: ("g26_log", 3, lambda r: '[bed] /var/log:' in r.out and 'emerge.log' not in r.out, True),
+    230: ("g26_resume_buildpkg", 1, silent_about('Creating binpkg'), True),
+    231: ("g26_resume3", 1, silent_about('>>> Jobs:'), True),
+    232: ("g26_pretend", 3, says('>>> Failed to emerge dev-libs/pre-1'), False),
+    233: ("g26_resume3", 0, says('emerge: emerge:'), False),
+    234: ("g28_portageq", 33, says('dev-libs/a-1'), True),
+    235: ("g28_portageq", 39, says("Invalid atom: '--help'"), False),
 }
 
 
-def rows(spec):
-    """'7,12-14' -> {7, 12, 13, 14}; a number without a check is an error."""
+def numbers(spec):
+    """'7,12-14' -> {7, 12, 13, 14}"""
     out = set()
     for part in spec.split(","):
         first, _, last = part.partition("-")
         out.update(range(int(first), int(last or first) + 1))
-    unknown = sorted(out - CHECKS.keys())
-    if unknown:
-        sys.exit(f"no check for row {', '.join(map(str, unknown))}")
     return out
+
+
+def filed():
+    """row -> Portuale backlog number, or "-"."""
+    with open(os.path.join(ROOT, "scenarios/backlog.tsv")) as f:
+        return {int(row): number for row, number in (line.split() for line in f if not line.startswith("#"))}
+
+
+def select(option, spec, table):
+    """The rows an option names; a number without a row is an error."""
+    wanted = numbers(spec)
+    if option == "--rows":
+        found = {row: row for row in CHECKS}
+    else:
+        found = {row: int(number) for row, number in table.items() if number != "-"}
+    unknown = sorted(wanted - set(found.values()))
+    if unknown:
+        sys.exit(f"{option}: no check for {', '.join(map(str, unknown))}")
+    return {row for row, number in found.items() if number in wanted}
+
+
+def log_name(case):
+    return "_".join(case.split()) + ".log"
 
 
 def run_case(case, env, tmp):
     name, *args = case.split()
-    result = os.path.join(tmp, "_".join([name, *args]) + ".json")
+    result = os.path.join(tmp, log_name(case)[:-4] + ".json")
     log = result[:-5] + ".log"
     with open(log, "w") as f:
         rc = subprocess.run([sys.executable, "-B", "-W", "ignore", os.path.join(ROOT, "scenarios/cases", name + ".py"), *args],
@@ -318,11 +387,13 @@ def run_case(case, env, tmp):
 def main():
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, ".cache", "src-" + COMMIT[:12], "lib"))
     args = sys.argv[1:]
-    wanted = CHECKS.keys()
-    if args[:1] == ["--rows"]:
+    table, wanted = filed(), set()
+    while args[:1] in (["--rows"], ["--backlog"]):
         if len(args) < 2:
-            sys.exit("--rows needs a list, such as 167,173,154-160")
-        wanted, args = rows(args[1]), args[2:]
+            sys.exit(f"{args[0]} needs a list, such as 167,173,154-160")
+        wanted |= select(args[0], args[1], table)
+        args = args[2:]
+    wanted = wanted or CHECKS.keys()
     if args:
         env["PORTUALE_EMERGE"] = os.path.abspath(args[0])
     tmp = tempfile.mkdtemp(prefix="scenarios-")
@@ -338,7 +409,9 @@ def main():
         else:
             state = "present" if check(r) else "gone"
         count[state] += 1
-        print(f"{number:3}  {state:8} {case} run {index}")
+        number_filed = table.get(number, "-")
+        label = "-" if number_filed == "-" else "#" + number_filed
+        print(f"{number:3}  {state:8} {label:6} {log_name(case)} [run {index}] {r.cmd if r else '(not recorded)'}")
     print(count, "logs in", tmp)
     return 0
 

@@ -1,5 +1,5 @@
 """Binary-package cases: build with one program, read with either."""
-import atexit, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile
+import atexit, hashlib, io, json, os, re, shlex, shutil, subprocess, sys, tarfile
 
 from g22_lib import *
 
@@ -11,6 +11,7 @@ _side_run = merge.Side.run
 def _recorded(self, argv):
     rc, out = _side_run(self, argv)
     if self.who == "portuale":
+        print(f"[run {len(_runs)}] {shlex.join(argv)}")
         _runs.append({"argv": argv, "portuale": {"rc": rc, "out": out}})
     return rc, out
 

@@ -51,7 +51,7 @@ def env(p, extra={}):
 def q(p, *args, extra={}):
     r = subprocess.run([os.path.join(BIN, args[0]), *args[1:]], capture_output=True, text=True,
                        env=env(p, extra), timeout=60)
-    _record(r.returncode, r.stdout + r.stderr)
+    _record(r.returncode, r.stdout + r.stderr, args)
     return r.returncode, r.stdout, r.stderr
 
 def envvars(p, names, extra={}):

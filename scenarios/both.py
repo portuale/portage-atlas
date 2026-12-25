@@ -5,7 +5,7 @@ A case in scenarios/cases/ calls case(); run it through scenarios/run.py, or alo
 PORTUALE_EMERGE names the `emerge` to test (a link to the portuale binary).
 CMP_JSON names a file that receives Portuale's result of every run.
 """
-import contextlib, io, json, os, subprocess, tempfile
+import contextlib, io, json, os, shlex, subprocess, tempfile
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _WORK = os.path.join(os.path.dirname(_HERE), "work", "cmp")
@@ -60,14 +60,16 @@ def _portuale(p, args, root=None):
            "PORTAGE_TMPDIR": _T + "/ptmp", "PORTAGE_LOGDIR": "",
            "DISTDIR": p.distdir, "PKGDIR": p.pkgdir}
     q = subprocess.run([EMERGE, *args], capture_output=True, text=True, env=env, timeout=120)
-    print("--- portuale: rc", q.returncode, args)
+    print("--- portuale: rc", q.returncode)
+    _record(q.returncode, q.stdout + q.stderr, ["emerge", *args])
     print((q.stdout + q.stderr)[-4000:])
-    _record(q.returncode, q.stdout + q.stderr)
 
 
-def _record(rc, out):
-    """Keep one result of Portuale for scenarios/run.py."""
-    _RESULTS.append({"rc": rc, "out": out})
+def _record(rc, out, cmd):
+    """Keep one result of Portuale for scenarios/run.py; the log line "[run N]" is its index."""
+    cmd = shlex.join(cmd)
+    print(f"[run {len(_RESULTS)}] {cmd}")
+    _RESULTS.append({"rc": rc, "out": out, "cmd": cmd})
     if os.environ.get("CMP_JSON"):
         with open(os.environ["CMP_JSON"], "w") as f:
             json.dump(_RESULTS, f)

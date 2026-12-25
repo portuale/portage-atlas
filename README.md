@@ -87,3 +87,10 @@ under their authors' own terms.
 a link named `emerge` to a built `portuale` binary.
 
     python -B scenarios/run.py PATH-TO-emerge
+    python -B scenarios/run.py --backlog 1377,1286-1290 PATH-TO-emerge
+    python -B scenarios/run.py --rows 7,154-160 PATH-TO-emerge
+
+Each output line gives the row, its state, Portuale's backlog number, the case's
+log and the command; in the log, `[run N]` marks that command.
+`scenarios/backlog.tsv` maps rows to backlog numbers: add a line there when a
+row is filed.
