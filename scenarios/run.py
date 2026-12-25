@@ -1,8 +1,8 @@
 """Run the scenarios and say which differences found by the comparison are still there.
 
-    python -B scenarios/run.py [PATH-TO-emerge]
+    python -B scenarios/run.py [--rows 167,173,154-160] [PATH-TO-emerge]
 
-The numbers are the rows of reports/portuale-compare-pilot.md. "present": Portuale still
+Without --rows every row is checked, which takes over ten minutes. The numbers are the rows of reports/portuale-compare-pilot.md. "present": Portuale still
 behaves as reported. "gone": it no longer does (read the run before calling it fixed).
 "unclear": the run failed where the check needs a plan.
 """
@@ -287,6 +287,18 @@ CHECKS = {
 }
 
 
+def rows(spec):
+    """'7,12-14' -> {7, 12, 13, 14}; a number without a check is an error."""
+    out = set()
+    for part in spec.split(","):
+        first, _, last = part.partition("-")
+        out.update(range(int(first), int(last or first) + 1))
+    unknown = sorted(out - CHECKS.keys())
+    if unknown:
+        sys.exit(f"no check for row {', '.join(map(str, unknown))}")
+    return out
+
+
 def run_case(case, env, tmp):
     name, *args = case.split()
     result = os.path.join(tmp, "_".join([name, *args]) + ".json")
@@ -305,11 +317,19 @@ def run_case(case, env, tmp):
 
 def main():
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, ".cache", "src-" + COMMIT[:12], "lib"))
-    if len(sys.argv) > 1:
-        env["PORTUALE_EMERGE"] = os.path.abspath(sys.argv[1])
+    args = sys.argv[1:]
+    wanted = CHECKS.keys()
+    if args[:1] == ["--rows"]:
+        if len(args) < 2:
+            sys.exit("--rows needs a list, such as 167,173,154-160")
+        wanted, args = rows(args[1]), args[2:]
+    if args:
+        env["PORTUALE_EMERGE"] = os.path.abspath(args[0])
     tmp = tempfile.mkdtemp(prefix="scenarios-")
     runs, count = {}, {"present": 0, "gone": 0, "unclear": 0}
     for number, (case, index, check, needs_ok) in CHECKS.items():
+        if number not in wanted:
+            continue
         if case not in runs:
             runs[case] = run_case(case, env, tmp)
         r = runs[case][index] if index < len(runs[case]) else None
