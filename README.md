@@ -29,6 +29,8 @@ git clone --bare https://github.com/gentoo/portage.git .cache/portage.git
 The pages are static. Serve them from the site root: they load `/assets/css/style.css` from the site around them
 and expect to live in `atlas/`, so export to `SITE/atlas`. Suspected defects are not exported.
 
+When and how to update the databases: `UPDATING.md`.
+
 ## Portuale
 
 ```
