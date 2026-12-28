@@ -672,3 +672,11 @@ No run changed between success and failure against an earlier full run of the sa
 
 Atlas, against the database built from `db039e29a`: Portage functions with a counterpart
 1054 -> 1090 of 4373; functions with 40 or more forks in Rust 10 -> 6.
+
+## Rerun on `main`
+
+2026-12-28. Portage `327efffc9`, Portuale `190859137`: the review branch above, merged, plus
+`f4c0258ec` (an update is no longer held for a package `--depclean` would remove). All 234 rows
+give the same states as on `310855b10`. Of 1665 recorded runs, compared on success, planned
+packages and merged files, one differs: the checksum of one file in `g23_qa`, run 0.
+#1471 (umask 077) is still open and still reproduces.
