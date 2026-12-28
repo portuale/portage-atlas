@@ -648,3 +648,27 @@ and removed), and that the code note on row 192 gives a wrong reason.
 - Not run: signals, interactive packages under `--jobs`, parallel fetch, self-update of `sys-apps/portage`,
   the slot-collision suggestions, soname conflicts, interactive `dispatch-conf`, `etc-update` against
   Portage, package sync, news and global updates at start.
+
+## Rerun on `backlog/atlas-1225-review`
+
+2026-12-28. Portage `327efffc9`, Portuale `310855b10`, release build. All 234 rows,
+run in eight parallel parts split by script. `run.py` says 215 gone, 12 present, 7 unclear.
+The 19 not gone were read by hand:
+
+| Rows | Reading |
+|---|---|
+| 5, 51, 93, 106, 154, 158, 193 (unclear) | Fixed: Portuale now refuses, and the check needs a successful run. In 158 Portage still installs the unsigned package |
+| 59, 111, 119, 176 (present) | Fixed: the check matches text or a status that the fix keeps. 119: the outside link loses its setuid bit; Portage refuses the removal |
+| 20, 84, 172 (present) | Kept by decision: #1232, #1290, #1377 |
+| 43, 55, 91, 195, 199 (present) | Never filed |
+
+Row 190 reads gone but is only partly fixed. Under `umask 077` the ebuild copy is now 0644,
+but its directory and `/var/db/pkg` are 0700, and `CONTENTS`, a new `/etc/profile.env` and
+`world` are 0600: other users still cannot read them. Portage sets `umask(0o22)` at start
+(`lib/_emerge/main.py:1389`); Portuale does not. Case `g23_env`, run 4.
+
+No run changed between success and failure against an earlier full run of the same day
+(1665 runs, 12:35; its Portuale commit was not recorded). No panic.
+
+Atlas, against the database built from `db039e29a`: Portage functions with a counterpart
+1054 -> 1090 of 4373; functions with 40 or more forks in Rust 10 -> 6.
