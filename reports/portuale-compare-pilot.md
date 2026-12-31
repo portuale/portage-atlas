@@ -680,3 +680,34 @@ Atlas, against the database built from `db039e29a`: Portage functions with a cou
 give the same states as on `310855b10`. Of 1665 recorded runs, compared on success, planned
 packages and merged files, one differs: the checksum of one file in `g23_qa`, run 0.
 #1471 (umask 077) is still open and still reproduces.
+
+## Rerun on `main` after #1519-#1522
+
+2026-12-31. Portage `327efffc9`, Portuale `0bbca5196`, release build. Portuale `190859137`
+was rebuilt and run on the same host for comparison. All 234 rows give the same states on
+both: 215 gone, 12 present, 7 unclear, read as above. Of 1665 recorded runs, none differs
+in success or planned packages.
+
+- #1471 is fixed (`13ae57c91`): under `umask 077` the package database is 0755 and `world`
+  0644, as with Portage (`g23_env`, runs 4 and 5). Row 190 is now fixed in full.
+- The other differences between the two builds in text and file contents are random names,
+  ports, temporary paths and download speeds.
+
+New case `g29_rebuild_options` compares the changed-deps report, the rebuild options and a
+held update, with both Portuale solvers. It is not in `run.py`.
+
+Fixed since `190859137`:
+
+- `-D` without `--update`, with `--changed-deps`, `--changed-slot` or `--newrepo`, planned a
+  masked or keyword-masked ebuild. Portage does not; Portuale now does not either.
+- Under `--solver=pubgrub` the changed-deps report was empty and the three rebuild options
+  were ignored in the binary cases that need a rebuild. Both now behave as the default solver.
+- A held update was told two or three times; it is now told once.
+
+Where Portuale still differs from Portage (none of these is new):
+
+| Difference | Reading |
+|---|---|
+| `--changed-deps-report=y` prints the report although `--dynamic-deps` is on by default; Portage prints it only with `--dynamic-deps=n` | Extra information, open call |
+| `--deep --changed-slot` with the installed version masked: Portage reinstalls the parent; Portuale plans nothing | Portuale better: the reinstall changes nothing |
+| `--changed-slot` with `--usepkg` or `--usepkgonly`: Portuale reinstalls from the binary or builds; Portage plans nothing | Portuale honours the option |
