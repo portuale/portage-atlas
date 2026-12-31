@@ -39,17 +39,20 @@ case(ebuilds=tree(), installed=installed(RDEPEND=""), world=W,
 
 CHANGED = [("--changed-deps", {"RDEPEND": ""}), ("--changed-slot", {"SLOT": "0/old"}),
            ("--newrepo", {"repository": "other"})]
+# The playground skips main.py, so each value is the one main.py would store: create_depgraph_params
+# tests --changed-slot with "is True" and would ignore the string "y".
+VALUE = {"--changed-deps": "y", "--changed-slot": True, "--newrepo": True}
 MASKS = [("package.mask", {"profile": {"package.mask": ("=dev-libs/x-1",)}}, False), ("keyword", {}, True)]
 for mask, extra, keyword in MASKS:
     for option, change in CHANGED:
-        flag = {option: True if option == "--newrepo" else "y"}
+        flag = {option: VALUE[option]}
         print("#####", mask, option)
         case(ebuilds=tree(keyword), installed=installed(**change), world=W,
              runs=both_ways(["@world"], dict(D, **flag)) + both_ways(["@world"], dict(UD, **flag))
              + both_ways(["dev-libs/x"], dict({"--noreplace": True}, **flag)), **extra)
 
 for option, change in CHANGED:
-    flag = {option: True if option == "--newrepo" else "y"}
+    flag = {option: VALUE[option]}
     for label, bins in (("new binary", {"dev-libs/x-1": x()}), ("old binary", pkg(change))):
         print("#####", option, "with a", label)
         case(ebuilds=tree(), installed=installed(**change), binpkgs=bins, world=W,

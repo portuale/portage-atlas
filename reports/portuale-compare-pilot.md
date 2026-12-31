@@ -709,5 +709,8 @@ Where Portuale still differs from Portage (none of these is new):
 | Difference | Reading |
 |---|---|
 | `--changed-deps-report=y` prints the report although `--dynamic-deps` is on by default; Portage prints it only with `--dynamic-deps=n` | Extra information, open call |
-| `--deep --changed-slot` with the installed version masked: Portage reinstalls the parent; Portuale plans nothing | Portuale better: the reinstall changes nothing |
-| `--changed-slot` with `--usepkg` or `--usepkgonly`: Portuale reinstalls from the binary or builds; Portage plans nothing | Portuale honours the option |
+
+Corrected 2026-12-31: this table also listed two `--changed-slot` differences (a masked
+installed version under `--deep`, and `--usepkg` or `--usepkgonly`). Both came from the case,
+which passed `"y"` to the playground, so Portage ran without the option. With `True` both
+programs plan the same packages in all 70 runs of `g29`.
